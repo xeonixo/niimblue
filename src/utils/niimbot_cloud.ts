@@ -19,6 +19,8 @@ const NiimbotElementSchema = z.looseObject({
   height: z.number(),
   rotate: z.number().default(0),
   value: z.string().optional(),
+  fontFamily: z.string().optional(),
+  fontCode: z.string().optional(),
   fontSize: z.number().optional(),
   textAlignHorizonral: z.number().optional(),
   imageUrl: z.string().optional(),
@@ -40,6 +42,7 @@ const NiimbotElementSchema = z.looseObject({
     .array(
       z.looseObject({
         value: z.string().optional(),
+        fontFamily: z.string().optional(),
         fontSize: z.number().optional(),
         textAlignHorizonral: z.number().optional(),
         textAlignVertical: z.number().optional(),
@@ -62,6 +65,7 @@ export const NiimbotCloudTemplateSchema = z.looseObject({
   cableLength: z.number().optional(),
   previewImage: z.string().optional(),
   thumbnail: z.string().optional(),
+  hasVipRes: z.boolean().optional(),
   elements: z.array(NiimbotElementSchema).default([]),
 });
 
@@ -88,6 +92,77 @@ const IndustryPageResponseSchema = z.object({
 });
 
 let cachedToken: string | undefined;
+
+// NIIMBOT font library: code -> download URL (oss-print serves no CORS
+// headers, so fonts are fetched as ArrayBuffer and registered as data URLs).
+const FONT_LIBRARY_URL = "https://oss-print.niimbot.com/public_resources/static_resources/font.json";
+const FontLibrarySchema = z.array(
+  z.looseObject({ code: z.string(), path: z.string() }),
+);
+
+let fontLibraryPromise: Promise<Map<string, string>> | undefined;
+const loadedFontCodes = new Set<string>();
+
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  const CHUNK = 0x8000;
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
+  }
+  return btoa(binary);
+}
+
+async function loadNiimbotFont(code: string): Promise<boolean> {
+  if (loadedFontCodes.has(code)) {
+    return true;
+  }
+  if (typeof document === "undefined" || typeof FontFace === "undefined") {
+    return false;
+  }
+
+  try {
+    fontLibraryPromise ??= fetch(FONT_LIBRARY_URL, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+      .then((resp) => resp.json())
+      .then((body) => new Map(FontLibrarySchema.parse(body).map((f) => [f.code, f.path])));
+    const url = (await fontLibraryPromise).get(code);
+    if (!url) {
+      return false;
+    }
+    const resp = await fetch(url, { signal: AbortSignal.timeout(30000) });
+    if (!resp.ok) {
+      return false;
+    }
+    const mime = resp.headers.get("content-type") ?? "font/ttf";
+    const face = new FontFace(code, `url(data:${mime};base64,${arrayBufferToBase64(await resp.arrayBuffer())})`);
+    await face.load();
+    document.fonts.add(face);
+    loadedFontCodes.add(code);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function loadTemplateFonts(template: NiimbotCloudTemplate): Promise<void> {
+  const codes = new Set<string>();
+  for (const element of template.elements) {
+    const code = element.fontFamily ?? element.fontCode;
+    if (code) {
+      codes.add(code);
+    }
+    for (const cell of element.cells ?? []) {
+      if (cell.fontFamily) {
+        codes.add(cell.fontFamily);
+      }
+    }
+  }
+  await Promise.all([...codes].map(loadNiimbotFont));
+}
+
+function fontFamilyFor(code: string | undefined): string | undefined {
+  return code && loadedFontCodes.has(code) ? code : undefined;
+}
 
 function userAgent(): string {
   return `OS/Android AppVersionName/6.7.4 DeviceId/niimblue referer/CP001Mobile`;
@@ -247,8 +322,10 @@ async function addElement(canvas: fabric.Canvas, template: NiimbotCloudTemplate,
         }
       }
 
+      const fontFamily = fontFamilyFor(element.fontFamily ?? element.fontCode);
       const obj = new TextboxExt(text, {
         ...OBJECT_DEFAULTS_TEXT,
+        ...(fontFamily ? { fontFamily } : {}),
         left: box.left,
         top: box.top,
         width: box.width,
@@ -458,6 +535,7 @@ async function addElement(canvas: fabric.Canvas, template: NiimbotCloudTemplate,
               originX: "left",
               originY: "top",
               textAlign: cell.textAlignHorizonral === 2 ? "right" : cell.textAlignHorizonral === 1 ? "center" : "left",
+              ...(fontFamilyFor(cell.fontFamily) ? { fontFamily: fontFamilyFor(cell.fontFamily) } : {}),
               fontSize: cell.fontSize ? cell.fontSize * dpmm : undefined,
             });
             canvas.add(obj);
@@ -499,6 +577,7 @@ async function addElement(canvas: fabric.Canvas, template: NiimbotCloudTemplate,
 }
 
 export async function niimbotTemplateToExported(template: NiimbotCloudTemplate, dpmm: number): Promise<ExportedLabelTemplate> {
+  await loadTemplateFonts(template);
   const label = toLabelProps(template, dpmm);
   const pxSize = {
     width: Math.max(Math.floor(label.width * dpmm), 1),

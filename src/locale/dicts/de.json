@@ -240,5 +240,6 @@
     "cloud_templates.fetch": "Abrufen",
     "cloud_templates.load_more": "Mehr laden",
     "cloud_templates.search": "Vorlagen suchen...",
-    "cloud_templates.no_results": "Keine Vorlagen für die Suche gefunden"
+    "cloud_templates.no_results": "Keine Vorlagen für die Suche gefunden",
+    "cloud_templates.vip": "VIP"
 }

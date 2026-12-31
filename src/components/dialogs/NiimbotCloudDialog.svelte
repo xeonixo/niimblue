@@ -164,7 +164,12 @@
               {/if}
               <div class="card-body p-2 d-flex align-items-start justify-content-between gap-2">
                 <span>
-                  <span class="d-block text-truncate small fw-semibold">{template.name}</span>
+                  <span class="d-block text-truncate small fw-semibold">
+                    {template.name}
+                    {#if template.hasVipRes}
+                      <span class="badge text-bg-warning text-dark ms-1">{$tr("cloud_templates.vip")}</span>
+                    {/if}
+                  </span>
                   <span class="text-secondary small">{template.width}×{template.height} mm</span>
                 </span>
                 {#if loadingId === template.id}
