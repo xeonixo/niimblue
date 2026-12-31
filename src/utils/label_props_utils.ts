@@ -1,6 +1,20 @@
-import { PrintDirection, ResolutionClass, type PrinterInfo, type PrinterModelMeta } from "@mmote/niimbluelib";
+import {
+  LabelType,
+  PrintDirection,
+  ResolutionClass,
+  type CombinedRfidInfo,
+  type PrinterInfo,
+  type PrinterModelMeta,
+} from "@mmote/niimbluelib";
 import { z } from "zod";
 import { InputAreaSchema, LabelUnit, StandardDpi, type LabelProps } from "$/types";
+
+// Kept local (mirrors DPI_DPMM in $/defaults) to avoid a cycle:
+// stores/app -> label_props_utils -> defaults -> fabric-object/pdf -> file_utils -> stores/app
+const DPI_DPMM: Record<StandardDpi, number> = {
+  203: 8,
+  300: 11.81,
+};
 
 const CLOUD_LABEL_ENDPOINTS = [
   "https://print.niimbot.com/api/template/getCloudTemplateByOneCode",
@@ -43,6 +57,41 @@ export class LabelPropsUtils {
     }
 
     return printerMeta?.dpi === 300 ? 300 : 203;
+  }
+
+  /**
+   * Label settings derived from the connected printer (and, when available,
+   * the RFID paper currently loaded): DPI, print direction, paper size and
+   * paper type. Fields the printer cannot report are omitted.
+   */
+  static autoFromPrinter(
+    printerInfo?: PrinterInfo,
+    printerMeta?: PrinterModelMeta,
+    rfidInfo?: CombinedRfidInfo,
+  ): Partial<LabelProps> {
+    const result: Partial<LabelProps> = {
+      dpmm: DPI_DPMM[this.getDpi(printerInfo, printerMeta)],
+    };
+
+    if (printerMeta?.printDirection !== undefined) {
+      result.printDirection = printerMeta.printDirection;
+    }
+
+    const paper = rfidInfo?.paperInfo;
+
+    if (paper?.valid !== false && paper?.paperWidth !== undefined && paper?.paperHeight !== undefined) {
+      result.width = paper.paperWidth;
+      result.height = paper.paperHeight;
+      result.unit = "mm";
+
+      const labelType = rfidInfo?.labelRfidInfo?.consumablesType ?? paper.paperType;
+
+      if (labelType !== undefined && labelType !== LabelType.Invalid) {
+        result.labelType = labelType;
+      }
+    }
+
+    return result;
   }
 
   static unitToPx(value: number, unit: LabelUnit, dpmm: number): number {

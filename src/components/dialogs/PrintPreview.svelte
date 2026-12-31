@@ -87,8 +87,8 @@
     contrast: 60,
     brightness: 128,
     quantity: 1,
-    density: $printerMeta?.densityDefault ?? 3,
-    speed: 1,
+    density: $printerMeta?.densityMax ?? $printerMeta?.densityDefault ?? 3,
+    speed: 0,
     labelType: LabelType.WithGaps,
     printTaskName: "B1",
     offset: { x: 0, y: 0, offsetType: "inner" },
@@ -549,6 +549,15 @@
     }
 
     loadProps();
+
+    // Max print quality by default: highest density the model supports and
+    // the slow/high-quality mode on D110M_V4. Locked (saved) values win.
+    if (savedProps.density === undefined && $printerMeta?.densityMax !== undefined) {
+      params.density = $printerMeta.densityMax;
+    }
+    if (savedProps.speed === undefined && params.printTaskName === "D110M_V4") {
+      params.speed = 0;
+    }
 
     await generatePreviewData(currentPage);
 

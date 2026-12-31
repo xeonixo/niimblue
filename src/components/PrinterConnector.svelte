@@ -24,7 +24,6 @@
   import { onMount } from "svelte";
   import { LocalStoragePersistence } from "$/utils/persistence";
   import type { MaterialIcon } from "material-icons";
-  import { DPI_DPMM } from "$/defaults";
   import { LabelPropsUtils } from "$/utils/label_props_utils";
   import FirmwareUpdater from "$/components/basic/FirmwareUpdater.svelte";
   import PrinterVerboseInfo from "$/components/dialogs/PrinterVerboseInfo.svelte";
@@ -92,16 +91,10 @@
   };
 
   const applyDimensionsClicked = () => {
-    const paper = $rfidInfo.paperInfo;
+    const auto = LabelPropsUtils.autoFromPrinter($printerInfo, $printerMeta, $rfidInfo);
 
-    if (paper?.paperWidth !== undefined && paper?.paperHeight !== undefined) {
-      labelPropsUpdateRequest.set({
-        printDirection: "top",
-        width: paper.paperWidth,
-        height: paper.paperHeight,
-        unit: "mm",
-        dpmm: DPI_DPMM[LabelPropsUtils.getDpi($printerInfo, $printerMeta)],
-      });
+    if (auto.width !== undefined && auto.height !== undefined) {
+      labelPropsUpdateRequest.set(auto);
     }
   };
 

@@ -26,6 +26,7 @@ import {
   createPrinterInfo,
 } from "@mmote/niimbluelib";
 import { LocalStoragePersistence, writablePersisted } from "$/utils/persistence";
+import { LabelPropsUtils } from "$/utils/label_props_utils";
 import { createPlatformClient } from "$platform";
 import { APP_CONFIG_DEFAULTS, CSV_DEFAULT, DEFAULT_LABEL_PRESETS, OBJECT_DEFAULTS_TEXT } from "$/defaults";
 import z from "zod";
@@ -104,16 +105,40 @@ export const initClient = (connectionType: ConnectionType) => {
         connectedPrinterName.set(e.info.deviceName ?? "unknown");
       });
 
+      // Apply printer/RFID-derived label settings (DPI, direction, paper
+      // size/type) once per distinct value, so manual edits survive refreshes.
+      let lastAutoLabelKey: string | null = null;
+      const applyAutoLabelProps = (rfid?: CombinedRfidInfo) => {
+        const partial = LabelPropsUtils.autoFromPrinter(get(printerInfo), get(printerMeta), rfid ?? get(rfidInfo));
+
+        if (Object.keys(partial).length === 0) {
+          return;
+        }
+
+        const key = JSON.stringify(partial);
+
+        if (key === lastAutoLabelKey) {
+          return;
+        }
+
+        lastAutoLabelKey = key;
+        console.info("[auto-label] applying printer/RFID-derived label settings:", partial);
+        labelPropsUpdateRequest.set(partial);
+      };
+
       newClient.on("printerinfofetched", (e) => {
         printerInfo.set(e.info);
         printerMeta.set(newClient.getModelMetadata());
+        applyAutoLabelProps();
       });
 
       newClient.on("disconnect", () => {
+        lastAutoLabelKey = null;
         connectionState.set("disconnected");
         connectedPrinterName.set("");
         printerInfo.set(createPrinterInfo());
         printerMeta.set(undefined);
+        rfidInfo.set({});
       });
 
       newClient.on("heartbeat", (e) => {
@@ -122,7 +147,16 @@ export const initClient = (connectionType: ConnectionType) => {
       });
 
       newClient.on("rfidinfofetched", (e) => {
+        console.info(
+          "[auto-label] rfidinfofetched:",
+          e.info.paperInfo,
+          "barcode:",
+          e.info.labelRfidInfo?.barCode,
+          "type:",
+          e.info.labelRfidInfo?.consumablesType,
+        );
         rfidInfo.set(e.info);
+        applyAutoLabelProps(e.info);
       });
 
       newClient.on("heartbeatfailed", (e) => {
