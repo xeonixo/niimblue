@@ -113,6 +113,28 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
   return btoa(binary);
 }
 
+// Fonts bundled in public/fonts/niimbot/ (the ones used by the user's own
+// cloud templates); all other codes fall back to the remote font library.
+const BUNDLED_FONTS: Record<string, string> = {
+  ZT188: "ZT188.ttf",
+  ZT352: "ZT352.ttf",
+  ZT355: "ZT355.ttf",
+  ZT450: "ZT450.ttf",
+  ZT693: "ZT693.ttf",
+  ZT708: "ZT708.otf",
+  ZT714: "ZT714.otf",
+  ZT730: "ZT730.otf",
+};
+
+async function registerFontFace(code: string, resp: Response): Promise<boolean> {
+  const mime = resp.headers.get("content-type") ?? "font/ttf";
+  const face = new FontFace(code, `url(data:${mime};base64,${arrayBufferToBase64(await resp.arrayBuffer())})`);
+  await face.load();
+  document.fonts.add(face);
+  loadedFontCodes.add(code);
+  return true;
+}
+
 async function loadNiimbotFont(code: string): Promise<boolean> {
   if (loadedFontCodes.has(code)) {
     return true;
@@ -122,6 +144,16 @@ async function loadNiimbotFont(code: string): Promise<boolean> {
   }
 
   try {
+    const bundled = BUNDLED_FONTS[code];
+    if (bundled) {
+      const resp = await fetch(`${import.meta.env.BASE_URL}fonts/niimbot/${bundled}`, {
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (resp.ok) {
+        return registerFontFace(code, resp);
+      }
+    }
+
     fontLibraryPromise ??= fetch(FONT_LIBRARY_URL, { signal: AbortSignal.timeout(TIMEOUT_MS) })
       .then((resp) => resp.json())
       .then((body) => new Map(FontLibrarySchema.parse(body).map((f) => [f.code, f.path])));
@@ -133,12 +165,7 @@ async function loadNiimbotFont(code: string): Promise<boolean> {
     if (!resp.ok) {
       return false;
     }
-    const mime = resp.headers.get("content-type") ?? "font/ttf";
-    const face = new FontFace(code, `url(data:${mime};base64,${arrayBufferToBase64(await resp.arrayBuffer())})`);
-    await face.load();
-    document.fonts.add(face);
-    loadedFontCodes.add(code);
-    return true;
+    return registerFontFace(code, resp);
   } catch {
     return false;
   }
