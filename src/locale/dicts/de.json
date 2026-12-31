@@ -71,6 +71,7 @@
     "params.saved_labels.load.json": "Import",
     "params.saved_labels.make_default": "Standard machen",
     "params.saved_labels.menu_title": "Speichern/Laden (Browserspeicher)",
+    "params.saved_labels.menu_title.server": "Speichern/Laden (Serverbibliothek)",
     "params.saved_labels.save.browser.replace": "Speichern (Ersetzen)",
     "params.saved_labels.save.browser": "Speichern",
     "params.saved_labels.save.json": "Export",
@@ -224,5 +225,17 @@
     "dialog.yes": "Ja",
     "connector.rfid.dimensions": "Abmessungen",
     "connector.firmware_flashing": "Firmware Update",
-    "connector.firmware_flashing.ver": "vers."
+    "connector.firmware_flashing.ver": "vers.",
+    "cloud_templates.title": "NIIMBOT Cloud-Vorlagen",
+    "cloud_templates.help": "Mit dem NIIMBOT-App-Konto anmelden, um deine eigenen Cloud-Etiketten zu laden. Zugangsdaten werden nur an print.niimbot.com gesendet und nicht gespeichert.",
+    "cloud_templates.account": "Konto",
+    "cloud_templates.password": "Passwort",
+    "cloud_templates.login": "Anmelden und abrufen",
+    "cloud_templates.fetched": "{count} Cloud-Vorlagen abgerufen",
+    "cloud_templates.empty": "Keine Vorlagen in der Cloud gefunden",
+    "cloud_templates.mine": "Meine Vorlagen",
+    "cloud_templates.public": "Öffentlicher Katalog",
+    "cloud_templates.width": "Breite",
+    "cloud_templates.height": "Höhe",
+    "cloud_templates.fetch": "Abrufen"
 }

@@ -11,6 +11,7 @@
     appConfig,
     automation,
     connectionState,
+    cloudTemplateLoadRequest,
     csvData,
     labelPropsUpdateRequest,
     loadedFonts,
@@ -528,6 +529,14 @@
     labelPropsUpdateRequest.subscribe((preset) => {
       if (preset) {
         applyLabelPreset(preset);
+      }
+    }),
+  );
+
+  onMount(() =>
+    cloudTemplateLoadRequest.subscribe((template) => {
+      if (template) {
+        onLoadRequested(template);
       }
     }),
   );

@@ -11,6 +11,7 @@
   import AppPrompt from "$/components/dialogs/AppPrompt.svelte";
   import AppConfirm from "$/components/dialogs/AppConfirm.svelte";
   import LabelRfidIdentifier from "$/components/LabelRfidIdentifier.svelte";
+  import NiimbotCloudDialog from "$/components/dialogs/NiimbotCloudDialog.svelte";
   import PlatformBleDevicePicker from "$platform/BleDevicePicker.svelte";
   import PlatformSerialDevicePicker from "$platform/SerialDevicePicker.svelte";
   import { isStandaloneApp } from "$/utils/browser.svelte";
@@ -26,6 +27,7 @@
 
   const isStandalone = isStandaloneApp();
 
+  let cloudDialogShow = $state<boolean>(false);
   let debugStuffShow = $state<boolean>(false);
   let changelogShow = $state<boolean>(false);
 
@@ -45,6 +47,12 @@
         </h1>
       </div>
       <div class="col-12 col-md-auto d-flex flex-wrap align-items-center justify-content-end gap-3">
+        <button
+          class="btn btn-secondary btn-sm"
+          title={$tr("cloud_templates.title")}
+          onclick={() => (cloudDialogShow = true)}>
+          <MdIcon icon="cloud_download" />
+        </button>
         <LabelRfidIdentifier />
         <PrinterConnector />
       </div>
@@ -101,6 +109,10 @@
     </div>
   </div>
 </div>
+
+{#if cloudDialogShow}
+  <NiimbotCloudDialog bind:show={cloudDialogShow} />
+{/if}
 
 {#if debugStuffShow}
   <DebugStuff bind:show={debugStuffShow} />

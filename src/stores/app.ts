@@ -12,6 +12,7 @@ import {
   type AutomationProps,
   type ConnectionState,
   type ConnectionType,
+  type ExportedLabelTemplate,
   type LabelProps,
 } from "$/types";
 import {
@@ -54,6 +55,7 @@ export const labelPresets = writablePersisted<LabelProps[]>(
   (v) => v.length === 0,
 );
 export const labelPropsUpdateRequest = writable<Partial<LabelProps> | null>(null);
+export const cloudTemplateLoadRequest = writable<ExportedLabelTemplate | null>(null);
 
 userFonts.subscribe(FileUtils.loadFonts);
 
