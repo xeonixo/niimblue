@@ -1,4 +1,5 @@
 import * as fabric from "fabric";
+import { drawDynamicStripes, isDynamicObject } from "$/fabric-object/dynamic_stripes";
 import { defaultDateTimeFormat, formatDateTime, type DateTimeKind } from "$/utils/datetime";
 
 interface UniqueTextboxExtProps {
@@ -99,6 +100,14 @@ export class TextboxExt<
     if (text && text !== this.text) {
       this.set({ text });
       this.syncTextDirection();
+    }
+  }
+
+  override _renderBackground(ctx: CanvasRenderingContext2D): void {
+    if ((this.canvas as any)?.dynamicStripes !== false && isDynamicObject(this)) {
+      drawDynamicStripes(ctx, this);
+    } else {
+      super._renderBackground(ctx);
     }
   }
 

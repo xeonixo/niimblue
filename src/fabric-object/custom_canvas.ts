@@ -34,6 +34,7 @@ export class CustomCanvas extends fabric.Canvas {
   private printheadSize: number = -1;
   private customBackground: boolean = true;
   private highlightMirror: boolean = true;
+  public dynamicStripes: boolean = true;
   private gridEnabled: boolean = false;
   private virtualZoomRatio: number = 1;
   onZoomChange?: (zoom: number) => void;

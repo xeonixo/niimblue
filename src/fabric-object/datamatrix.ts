@@ -6,6 +6,7 @@ import {
 } from "$/utils/datamatrix_encoder";
 import * as fabric from "fabric";
 import { OBJECT_DEFAULTS_DATAMATRIX } from "$/defaults";
+import { drawDynamicStripes, isDynamicObject } from "$/fabric-object/dynamic_stripes";
 import { CanvasUtils } from "$/utils/canvas_utils";
 
 export type DataMatrixEncoding = MessageEncoding;
@@ -83,6 +84,14 @@ export class DataMatrix<
     }
 
     return this;
+  }
+
+  override _renderBackground(ctx: CanvasRenderingContext2D): void {
+    if ((this.canvas as any)?.dynamicStripes !== false && isDynamicObject(this)) {
+      drawDynamicStripes(ctx, this);
+    } else {
+      super._renderBackground(ctx);
+    }
   }
 
   override _render(ctx: CanvasRenderingContext2D): void {

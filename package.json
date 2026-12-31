@@ -18,7 +18,7 @@
 		"gen-mdi-list": "node tools/gen-mdi-list.mjs > src/styles/mdi_icons.ts",
 		"check-locales": "node tools/check-locales.mjs",
 		"lint": "eslint .",
-		"test": "esbuild src/utils/protocol_v5.test.ts --bundle --platform=node --format=esm --outfile=/tmp/protocol_v5.test.mjs && node --test /tmp/protocol_v5.test.mjs && esbuild src/utils/datetime.test.ts --bundle --platform=node --format=esm --outfile=/tmp/datetime.test.mjs && node --test /tmp/datetime.test.mjs && go -C server test ./...",
+		"test": "esbuild src/utils/protocol_v5.test.ts --bundle --platform=node --format=esm --outfile=/tmp/protocol_v5.test.mjs && node --test /tmp/protocol_v5.test.mjs && esbuild src/utils/datetime.test.ts --bundle --platform=node --format=esm --outfile=/tmp/datetime.test.mjs && node --test /tmp/datetime.test.mjs && esbuild src/utils/dynamic_stripes.test.ts --bundle --platform=node --format=esm --outfile=/tmp/dynamic_stripes.test.mjs && node --test /tmp/dynamic_stripes.test.mjs && go -C server test ./...",
 		"format-all": "prettier --write \"src/**/*.{ts,svelte}\" \"!src/styles/mdi_icons.ts\""
 	},
 	"dependencies": {

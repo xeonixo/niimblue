@@ -446,6 +446,7 @@
       width: pxSize.width,
       height: pxSize.height,
     });
+    fabricTempCanvas.dynamicStripes = false;
 
     fabricTempCanvas.setCustomBackground(false);
     fabricTempCanvas.setHighlightMirror(false);

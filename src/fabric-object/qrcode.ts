@@ -3,6 +3,7 @@ import * as fabric from "fabric";
 import { OBJECT_DEFAULTS_QRCODE } from "$/defaults";
 import { Range } from "$/types";
 import { stringToBytes } from "$/utils/qrcode";
+import { drawDynamicStripes, isDynamicObject } from "$/fabric-object/dynamic_stripes";
 import { CanvasUtils } from "$/utils/canvas_utils";
 
 QRCodeFactory.stringToBytes = stringToBytes;
@@ -78,6 +79,14 @@ export class QRCode<
     }
 
     return this;
+  }
+
+  override _renderBackground(ctx: CanvasRenderingContext2D): void {
+    if ((this.canvas as any)?.dynamicStripes !== false && isDynamicObject(this)) {
+      drawDynamicStripes(ctx, this);
+    } else {
+      super._renderBackground(ctx);
+    }
   }
 
   override _render(ctx: CanvasRenderingContext2D): void {

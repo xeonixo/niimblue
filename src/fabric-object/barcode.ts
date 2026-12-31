@@ -1,4 +1,5 @@
 import { OBJECT_DEFAULTS_BARCODE } from "$/defaults";
+import { drawDynamicStripes, isDynamicObject } from "$/fabric-object/dynamic_stripes";
 import { CanvasUtils } from "$/utils/canvas_utils";
 import * as fabric from "fabric";
 import JsBarcode from "jsbarcode";
@@ -218,6 +219,14 @@ export class Barcode<
     }
 
     CanvasUtils.equalSpacingFillText(ctx, text, x, this.height, width);
+  }
+
+  override _renderBackground(ctx: CanvasRenderingContext2D): void {
+    if ((this.canvas as any)?.dynamicStripes !== false && isDynamicObject(this)) {
+      drawDynamicStripes(ctx, this);
+    } else {
+      super._renderBackground(ctx);
+    }
   }
 
   override _render(ctx: CanvasRenderingContext2D) {
