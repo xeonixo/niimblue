@@ -219,6 +219,7 @@ export class LocalStoragePersistence {
       const item: ExportedLabelTemplate = {
         label: legacyLabel,
         canvas: legacyCanvas,
+        tags: [],
         timestamp: FileUtils.timestamp(),
       };
       this.validateAndSaveObject(

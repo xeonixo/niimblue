@@ -21,6 +21,7 @@
   import ParamLockButton from "$/components/basic/ParamLockButton.svelte";
   import { tr, type TranslationKey } from "$/utils/i18n";
   import { canvasPreprocess } from "$/utils/canvas_preprocess";
+  import { refreshLiveDateTimes } from "$/utils/datetime";
   import {
     clampDensity,
     isProtocolV5,
@@ -452,6 +453,8 @@
     fabricTempCanvas.setLabelProps(labelProps);
 
     await fabricTempCanvas.loadFromJSON(canvasCallback());
+
+    refreshLiveDateTimes(fabricTempCanvas);
 
     // Replace in-memory PDF images with the requested page. Pages beyond the PDF
     // are hidden so combined CSV/PDF printing shows empty background data.

@@ -1,10 +1,15 @@
 import * as fabric from "fabric";
+import { defaultDateTimeFormat, formatDateTime, type DateTimeKind } from "$/utils/datetime";
 
 interface UniqueTextboxExtProps {
   fontAutoSize: boolean;
+  dateTimeKind?: DateTimeKind;
+  dateTimeLive: boolean;
+  dateTimeValue?: string;
+  dateTimeFormat?: string;
 }
 
-const TEXTBOX_PROPS: Array<keyof UniqueTextboxExtProps> = ["fontAutoSize"];
+const TEXTBOX_PROPS: Array<keyof UniqueTextboxExtProps> = ["fontAutoSize", "dateTimeKind", "dateTimeLive", "dateTimeValue", "dateTimeFormat"];
 
 const RTL_STRONG_CHAR_RE = /[\p{Script=Arabic}\p{Script=Hebrew}]/u;
 const LETTER_RE = /\p{Letter}/u;
@@ -22,6 +27,7 @@ const detectTextDirection = (text: string): "ltr" | "rtl" | undefined => {
 
 export const textboxExtDefaultValues: Partial<fabric.TClassProperties<TextboxExt>> = {
   fontAutoSize: false,
+  dateTimeLive: false,
 };
 
 export interface TextboxExtProps extends fabric.TextboxProps, UniqueTextboxExtProps {}
@@ -36,6 +42,10 @@ export class TextboxExt<
   implements UniqueTextboxExtProps
 {
   declare fontAutoSize: boolean;
+  declare dateTimeKind?: DateTimeKind;
+  declare dateTimeLive: boolean;
+  declare dateTimeValue?: string;
+  declare dateTimeFormat?: string;
 
   private widthBeforeEditing?: number;
 
@@ -64,6 +74,30 @@ export class TextboxExt<
     }
 
     return changed;
+  }
+
+  refreshDateTime(now: Date = new Date()): void {
+    if (this.dateTimeKind === undefined) {
+      return;
+    }
+    const formatId = this.dateTimeFormat ?? defaultDateTimeFormat(this.dateTimeKind);
+    let date: Date | undefined;
+    if (this.dateTimeLive) {
+      date = now;
+    } else if (this.dateTimeValue) {
+      const parsed = new Date(this.dateTimeValue);
+      if (!Number.isNaN(parsed.getTime())) {
+        date = parsed;
+      }
+    }
+    if (!date) {
+      return;
+    }
+    const text = formatDateTime(date, this.dateTimeKind, formatId);
+    if (text && text !== this.text) {
+      this.set({ text });
+      this.syncTextDirection();
+    }
   }
 
   /** Set text and reduce fontSize until text fits to the given width */

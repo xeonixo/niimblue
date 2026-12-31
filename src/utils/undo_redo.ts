@@ -48,6 +48,7 @@ export class UndoRedo {
     this.buf.push({
       label: labelProps,
       canvas: fabricCanvas.toJSON(),
+      tags: [],
     });
 
     if (this.buf.length > this.UNDO_MAX) {

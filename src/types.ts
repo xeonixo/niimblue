@@ -6,7 +6,7 @@ export type ConnectionState = "connecting" | "connected" | "disconnected";
 export type ConnectionType = "bluetooth" | "serial" | "platform-ble" | "platform-serial";
 
 export type LabelUnit = "mm" | "px";
-export type OjectType = "text" | "rectangle" | "line" | "circle" | "image" | "qrcode" | "datamatrix" | "barcode" | "aruco" | "pdf";
+export type OjectType = "text" | "rectangle" | "line" | "circle" | "image" | "qrcode" | "datamatrix" | "barcode" | "aruco" | "pdf" | "date" | "datetime" | "time";
 export type MoveDirection = "up" | "down" | "left" | "right";
 export type LabelShape = "rect" | "rounded_rect" | "circle";
 export type LabelSplit = "none" | "vertical" | "horizontal";
@@ -79,6 +79,7 @@ export const ExportedLabelTemplateSchema = z.object({
   label: LabelPropsSchema,
   thumbnailBase64: z.string().optional(),
   title: z.string().optional(),
+  tags: z.array(z.string()).default([]),
   timestamp: z.number().positive().optional(),
   id: z.string().optional(), // filled with localStorage key, not exported
   csv: CsvParamsSchema.optional(),

@@ -163,6 +163,7 @@ export class FileUtils {
     const tpl: ExportedLabelTemplate = {
       canvas: canvas.toJSON(),
       label: labelProps,
+      tags: [],
       thumbnailBase64,
       timestamp: FileUtils.timestamp(),
     };

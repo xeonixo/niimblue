@@ -112,6 +112,13 @@
         <span class="title" class:untitled={!item.title} title={item.title}>
           {item.title || $tr("params.saved_labels.untitled")}
         </span>
+        {#if item.tags && item.tags.length > 0}
+          <span class="tags" aria-label={$tr("params.saved_labels.tags")}>
+            {#each item.tags as tag (tag)}
+              <span class="chip">{tag}</span>
+            {/each}
+          </span>
+        {/if}
         <span class="meta">
           <span>{sizeText(item.label, lang)}</span>
           <span>{date(item.timestamp)}</span>
@@ -269,6 +276,22 @@
   .title.untitled {
     font-weight: 400;
     color: var(--nb-text-3, #85858b);
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px 4px 0;
+  }
+
+  .chip {
+    padding: 0 6px;
+    font-size: 0.6875rem;
+    line-height: 20px;
+    color: var(--nb-text-2, #a1a1a6);
+    background: var(--nb-sunken, #0f0f10);
+    border-radius: 999px;
   }
 
   .meta {

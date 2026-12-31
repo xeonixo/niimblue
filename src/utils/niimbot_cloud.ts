@@ -664,6 +664,7 @@ export async function niimbotTemplateToExported(template: NiimbotCloudTemplate, 
   const exported: ExportedLabelTemplate = {
     canvas: canvas.toJSON(),
     label,
+    tags: [],
     title: template.name,
     timestamp: Date.now(),
   };

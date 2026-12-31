@@ -35,6 +35,28 @@
   let selectedIndex = $derived(savedLabels.findIndex((l) => l.id === selectedId));
   let busy = $state<boolean>(false);
   let title = $state<string>("");
+  let tagsInput = $state<string>("");
+
+  const parseTags = (raw: string): string[] => {
+    const seen: string[] = [];
+    const result: string[] = [];
+    for (const part of raw.split(",")) {
+      const tag = part.trim();
+      if (!tag) {
+        continue;
+      }
+      const key = tag.toLocaleLowerCase(lang);
+      if (seen.includes(key)) {
+        continue;
+      }
+      seen.push(key);
+      result.push(tag);
+      if (result.length >= 20) {
+        break;
+      }
+    }
+    return result;
+  };
   let usedSpace = $state<number>(0);
   let customDefaultTemplate = $state<boolean>(LocalStoragePersistence.hasCustomDefaultTemplate());
   let isStandalone = isStandaloneApp();
@@ -55,6 +77,7 @@
       : savedLabels.filter(
           (l) =>
             (l.title ?? "").toLocaleLowerCase(lang).includes(text) ||
+            (l.tags ?? []).some((tag) => tag.toLocaleLowerCase(lang).includes(text)) ||
             squash(sizeText(l.label, lang)).includes(squash(text)),
         );
   });
@@ -79,6 +102,7 @@
     sortAndAssign(savedLabels);
     selectedId = undefined;
     title = "";
+    tagsInput = "";
   };
 
   const calcUsedSpace = () => {
@@ -87,7 +111,9 @@
 
   const onLabelSelected = (id: string) => {
     selectedId = id;
-    title = savedLabels.find((l) => l.id === id)?.title ?? "";
+    const found = savedLabels.find((l) => l.id === id);
+    title = found?.title ?? "";
+    tagsInput = (found?.tags ?? []).join(", ");
   };
 
   const showError = (e: unknown, prefix: string) => {
@@ -162,6 +188,7 @@
     if (selectedId === id) {
       selectedId = undefined;
       title = "";
+      tagsInput = "";
     }
     calcUsedSpace();
   };
@@ -185,6 +212,7 @@
 
       const label = onRequestLabelTemplate();
       label.title = title;
+      label.tags = parseTags(tagsInput);
 
       await labelLibrary.replace(id, label);
 
@@ -195,6 +223,7 @@
   const onMakeDefaultClicked = () => {
     const label = onRequestLabelTemplate();
     label.title = title;
+    label.tags = parseTags(tagsInput);
     label.thumbnailBase64 = undefined;
     try {
       LocalStoragePersistence.saveDefaultTemplate(label);
@@ -217,6 +246,7 @@
     runBusy(async () => {
       const label = onRequestLabelTemplate();
       label.title = title;
+      label.tags = parseTags(tagsInput);
       const id = await labelLibrary.add(label);
 
       // the template carries a generated id of its own, the stored one must win
@@ -421,6 +451,7 @@
     if (selectedId !== undefined && !visibleLabels.some((l) => l.id === selectedId)) {
       selectedId = undefined;
       title = "";
+      tagsInput = "";
     }
   });
 
@@ -649,6 +680,13 @@
           type="text"
           placeholder={$tr("params.saved_labels.label_title.placeholder")}
           bind:value={title} />
+        <input
+          id="saved-label-tags"
+          class="form-control"
+          type="text"
+          placeholder={$tr("params.saved_labels.tags.placeholder")}
+          aria-label={$tr("params.saved_labels.tags")}
+          bind:value={tagsInput} />
         <span class="default">
           <button type="button" class="btn quiet" onclick={onMakeDefaultClicked}>
             {$tr("params.saved_labels.make_default")}

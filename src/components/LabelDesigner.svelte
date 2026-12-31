@@ -43,6 +43,9 @@
   import DataMatrixParamsPanel from "$/components/designer-controls/DataMatrixParamsControls.svelte";
   import QrCodeParamsPanel from "$/components/designer-controls/QRCodeParamsControls.svelte";
   import TextParamsControls from "$/components/designer-controls/TextParamsControls.svelte";
+  import DateTimeParamsControls from "$/components/designer-controls/DateTimeParamsControls.svelte";
+  import { TextboxExt } from "$/fabric-object/textbox-ext";
+  import { refreshLiveDateTimes } from "$/utils/datetime";
   import VariableInsertControl from "$/components/designer-controls/VariableInsertControl.svelte";
   import { DEFAULT_LABEL_PROPS } from "$/defaults";
   import { LabelDesignerUtils } from "$/utils/label_designer_utils";
@@ -72,6 +75,7 @@
   let csvEnabled = $state<boolean>(false);
   let windowWidth = $state<number>(0);
   let undoState = $state<UndoState>({ undoDisabled: false, redoDisabled: false });
+  let liveDateTimeTimer: ReturnType<typeof setInterval> | undefined;
   let zoomText = $state<string>("100%");
   let hasUnsavedChanges = $state<boolean>(false);
 
@@ -358,6 +362,22 @@
     }
   };
 
+  const newLabel = async () => {
+    if (hasUnsavedChanges) {
+      const result = await appConfirm({
+        title: $tr("editor.new.confirm"),
+        buttons: ["yes", "no"],
+      });
+      if (result !== "yes") {
+        return;
+      }
+    }
+    undo.push(fabricCanvas!, labelProps);
+    discardSelection();
+    fabricCanvas!.clear();
+    hasUnsavedChanges = false;
+  };
+
   const clearCanvas = async () => {
     const result = await appConfirm({
       title: $tr("editor.clear.confirm"),
@@ -466,6 +486,11 @@
 
     undo.push(fabricCanvas, labelProps);
     hasUnsavedChanges = false;
+    liveDateTimeTimer = setInterval(() => {
+      if (fabricCanvas && refreshLiveDateTimes(fabricCanvas)) {
+        fabricCanvas.requestRenderAll();
+      }
+    }, 1000);
 
     // force close dropdowns on touch devices
     fabricCanvas.on("mouse:down", (): void => {
@@ -594,6 +619,9 @@
   );
 
   onDestroy(() => {
+    if (liveDateTimeTimer !== undefined) {
+      clearInterval(liveDateTimeTimer);
+    }
     stageObserver?.disconnect();
     fabricCanvas!.dispose();
     window.removeEventListener("hashchange", loadLabelFromUrl);
@@ -626,9 +654,17 @@
 <div class="image-editor">
   <div class="toolbar" role="toolbar" aria-label={$tr("editor.toolbar")}>
     <div class="group">
+      <button class="btn btn-secondary" onclick={newLabel} title={$tr("editor.new")} aria-label={$tr("editor.new")}>
+        <MdIcon icon="note_add" />
+        {$tr("editor.new")}
+      </button>
       <button class="btn btn-secondary" onclick={() => (currentDialog = "saved_labels")}>
         <MdIcon icon="sd_storage" />
         {$tr("editor.library")}
+      </button>
+      <button class="btn btn-secondary" onclick={() => (currentDialog = "saved_labels")} title={$tr("params.saved_labels.save.browser")} aria-label={$tr("params.saved_labels.save.browser")}>
+        <MdIcon icon="save" />
+        {$tr("params.saved_labels.save.browser")}
       </button>
       <button
         class="btn"
@@ -771,6 +807,10 @@
 
         {#if selectedObject}
           <VectorParamsControls {selectedObject} {editRevision} valueUpdated={controlValueUpdated} />
+        {/if}
+
+        {#if selectedObject instanceof TextboxExt && selectedObject.dateTimeKind}
+          <DateTimeParamsControls selectedText={selectedObject} {editRevision} valueUpdated={controlValueUpdated} />
         {/if}
 
         {#if selectedObject instanceof fabric.IText}

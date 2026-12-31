@@ -72,6 +72,18 @@
     <MdIcon icon="view_week" />
     {$tr("editor.objectpicker.barcode")}
   </button>
+  <button class="btn btn-secondary" onclick={() => onClick("date")}>
+    <MdIcon icon="calendar_month" />
+    {$tr("editor.objectpicker.date")}
+  </button>
+  <button class="btn btn-secondary" onclick={() => onClick("datetime")}>
+    <MdIcon icon="event_note" />
+    {$tr("editor.objectpicker.datetime")}
+  </button>
+  <button class="btn btn-secondary" onclick={() => onClick("time")}>
+    <MdIcon icon="schedule" />
+    {$tr("editor.objectpicker.time")}
+  </button>
 
   <button class="btn btn-secondary" type="button" onclick={() => (zplDialogOpen = true)} title={$tr("editor.import.zpl")}>
     <MdIcon icon="code" />
