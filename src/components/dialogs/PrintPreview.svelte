@@ -21,6 +21,14 @@
   import ParamLockButton from "$/components/basic/ParamLockButton.svelte";
   import { tr, type TranslationKey } from "$/utils/i18n";
   import { canvasPreprocess } from "$/utils/canvas_preprocess";
+  import {
+    clampDensity,
+    isProtocolV5,
+    isV5WireTask,
+    resolveDensityRange,
+    resolvePrintheadWidth,
+    resolveV5PrintTask,
+  } from "$/utils/protocol_v5";
   import { LabelPropsUtils } from "$/utils/label_props_utils";
   import { type DSVRowArray, csvParse } from "d3-dsv";
   import { LocalStoragePersistence } from "$/utils/persistence";
@@ -87,7 +95,7 @@
     contrast: 60,
     brightness: 128,
     quantity: 1,
-    density: $printerMeta?.densityMax ?? $printerMeta?.densityDefault ?? 3,
+    density: resolveDensityRange($printerInfo, $printerMeta).max ?? $printerMeta?.densityDefault ?? 3,
     speed: 0,
     labelType: LabelType.WithGaps,
     printTaskName: "B1",
@@ -246,7 +254,9 @@
   const trimToPrinthead = (width: number, height: number): { width: number; height: number; trimmed: boolean } => {
     let targetWidth = width;
     let targetHeight = height;
-    const headSize = $printerInfo.printheadWidth ?? -1;
+    // Protocol v5: prefer the capabilities-reported printhead width over the
+    // heartbeat value (576 on B21 Pro FW 3.06, not the 591 in model tables).
+    const headSize = resolvePrintheadWidth($printerInfo) ?? -1;
 
     if (headSize > 0) {
       if (labelProps.printDirection === "top"){
@@ -534,6 +544,10 @@
     if (detectedPrintTaskName !== undefined) {
       console.log(`Detected print task version: ${detectedPrintTaskName}`);
       params.printTaskName = detectedPrintTaskName;
+    } else if (isProtocolV5($printerInfo)) {
+      // Protocol v5 (e.g. B21 Pro): 9-byte PrintStart + 13-byte SetPageSize,
+      // no PageStart -- the D110M_V4 wire sequence.
+      params.printTaskName = resolveV5PrintTask($printerInfo)!;
     }
 
     // Base offset comes from the label (preset) or defaults to 0,0.
@@ -550,12 +564,17 @@
 
     loadProps();
 
-    // Max print quality by default: highest density the model supports and
-    // the slow/high-quality mode on D110M_V4. Locked (saved) values win.
-    if (savedProps.density === undefined && $printerMeta?.densityMax !== undefined) {
-      params.density = $printerMeta.densityMax;
+    // Max print quality by default: highest density the printer reports
+    // (protocol v5 capabilities first, then the model table) and the
+    // slow/high-quality mode on the 9-byte V5 wire task. Locked values win.
+    if (savedProps.density === undefined) {
+      const range = resolveDensityRange($printerInfo, $printerMeta);
+      if (range.max !== undefined) {
+        params.density = range.max;
+      }
     }
-    if (savedProps.speed === undefined && params.printTaskName === "D110M_V4") {
+    params.density = clampDensity(params.density, $printerInfo, $printerMeta);
+    if (savedProps.speed === undefined && isV5WireTask(params.printTaskName)) {
       params.speed = 0;
     }
 
@@ -926,8 +945,8 @@
       <input
         class="form-control"
         type="number"
-        min={$printerMeta?.densityMin ?? 1}
-        max={$printerMeta?.densityMax ?? 20}
+        min={resolveDensityRange($printerInfo, $printerMeta).min ?? 1}
+        max={resolveDensityRange($printerInfo, $printerMeta).max ?? 20}
         bind:value={params.density}
         onchange={() => updateSavedProp("density", params.density)} />
       <ParamLockButton
@@ -937,7 +956,7 @@
         onClick={toggleSavedProp} />
     </div>
 
-    {#if params.printTaskName === "D110M_V4"}
+    {#if isV5WireTask(params.printTaskName)}
       <div class="input-group flex-nowrap input-group-sm">
         <span class="input-group-text">{$tr("preview.speed")}</span>
         <select
