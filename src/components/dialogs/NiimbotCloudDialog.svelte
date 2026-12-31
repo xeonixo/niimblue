@@ -23,6 +23,9 @@
   let loadingId = $state<number>();
   let publicWidth = $state(50);
   let publicHeight = $state(30);
+  let publicPage = $state(0);
+  let publicHasMore = $state(false);
+  const PUBLIC_PAGE_SIZE = 50;
 
   const loginAndFetch = async () => {
     if (!account || !password) {
@@ -42,16 +45,22 @@
     busy = false;
   };
 
-  const fetchPublic = async () => {
+  const fetchPublic = async (append = false) => {
     if (!publicWidth || !publicHeight) {
       return;
     }
 
+    const page = append ? publicPage + 1 : 1;
     busy = true;
 
     try {
-      templates = await niimbotIndustryTemplates(publicWidth, publicHeight);
-      Toasts.message($tr("cloud_templates.fetched").replace("{count}", String(templates.length)));
+      const fetched = await niimbotIndustryTemplates(publicWidth, publicHeight, page, PUBLIC_PAGE_SIZE);
+      publicPage = page;
+      publicHasMore = fetched.length === PUBLIC_PAGE_SIZE;
+      templates = append ? [...templates, ...fetched] : fetched;
+      if (!append) {
+        Toasts.message($tr("cloud_templates.fetched").replace("{count}", String(templates.length)));
+      }
     } catch (e) {
       Toasts.error(e);
     }
@@ -78,6 +87,8 @@
     mode = next;
     templates = [];
     token = undefined;
+    publicPage = 0;
+    publicHasMore = false;
   };
 </script>
 
@@ -99,7 +110,7 @@
       <input class="form-control" type="number" min="1" bind:value={publicHeight} />
       <span class="input-group-text">mm</span>
     </div>
-    <button class="btn btn-secondary btn-sm mb-3" disabled={busy} onclick={fetchPublic}>
+    <button class="btn btn-secondary btn-sm mb-3" disabled={busy} onclick={() => fetchPublic()}>
       {$tr("cloud_templates.fetch")}
     </button>
   {:else if !token}
@@ -136,5 +147,10 @@
         </button>
       {/each}
     </div>
+    {#if mode === "public" && publicHasMore}
+      <button class="btn btn-outline-secondary btn-sm mt-2" disabled={busy} onclick={() => fetchPublic(true)}>
+        {$tr("cloud_templates.load_more")}
+      </button>
+    {/if}
   {/if}
 </AppModal>

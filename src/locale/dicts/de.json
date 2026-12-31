@@ -237,5 +237,6 @@
     "cloud_templates.public": "Öffentlicher Katalog",
     "cloud_templates.width": "Breite",
     "cloud_templates.height": "Höhe",
-    "cloud_templates.fetch": "Abrufen"
+    "cloud_templates.fetch": "Abrufen",
+    "cloud_templates.load_more": "Mehr laden"
 }

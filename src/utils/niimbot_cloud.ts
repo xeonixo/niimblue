@@ -220,6 +220,17 @@ function elementBox(element: z.infer<typeof NiimbotElementSchema>, dpmm: number,
   };
 }
 
+function makeLine(left: number, top: number, width: number, height: number, strokeWidth: number, angle = 0): fabric.Polyline {
+  // Polyline points are relative to the object's left/top.
+  return new fabric.Polyline(
+    [
+      { x: 0, y: 0 },
+      { x: width, y: height },
+    ],
+    { ...OBJECT_DEFAULTS_VECTOR, left, top, strokeWidth, angle },
+  );
+}
+
 async function addElement(canvas: fabric.Canvas, template: NiimbotCloudTemplate, element: z.infer<typeof NiimbotElementSchema>, dpmm: number) {
   const box = elementBox(element, dpmm, template);
 
@@ -265,18 +276,7 @@ async function addElement(canvas: fabric.Canvas, template: NiimbotCloudTemplate,
       break;
     }
     case "line": {
-      const obj = new fabric.Polyline(
-        [
-          { x: box.left, y: box.top },
-          { x: box.left + box.width, y: box.top + box.height },
-        ],
-        {
-          ...OBJECT_DEFAULTS_VECTOR,
-          strokeWidth: (element.lineWidth ?? 0.2) * dpmm,
-          angle: box.angle,
-        },
-      );
-      canvas.add(obj);
+      canvas.add(makeLine(box.left, box.top, box.width, box.height, (element.lineWidth ?? 0.2) * dpmm, box.angle));
       break;
     }
     case "barcode": {
@@ -348,15 +348,7 @@ async function addElement(canvas: fabric.Canvas, template: NiimbotCloudTemplate,
           }),
         );
       } else if (element.graphType === 5) {
-        canvas.add(
-          new fabric.Polyline(
-            [
-              { x: box.left, y: box.top },
-              { x: box.left + box.width, y: box.top + box.height },
-            ],
-            { ...OBJECT_DEFAULTS_VECTOR, strokeWidth, angle: box.angle },
-          ),
-        );
+        canvas.add(makeLine(box.left, box.top, box.width, box.height, strokeWidth, box.angle));
       } else {
         // 3 = rectangle, 4 = rounded rectangle (default: rectangle)
         const radius = element.graphType === 4 ? Math.min(box.width, box.height) / 6 : (element.cornerRadius ?? 0) * dpmm;
@@ -435,50 +427,17 @@ async function addElement(canvas: fabric.Canvas, template: NiimbotCloudTemplate,
       // grid lines
       let yOffset = 0;
       for (let r = 0; r < rows; r++) {
-        const h = rowHeights[r] ?? 0;
-        canvas.add(
-          new fabric.Polyline(
-            [
-              { x: box.left, y: box.top + yOffset * dpmm },
-              { x: box.left + box.width, y: box.top + yOffset * dpmm },
-            ],
-            { ...OBJECT_DEFAULTS_VECTOR, strokeWidth },
-          ),
-        );
-        yOffset += h;
+        canvas.add(makeLine(box.left, box.top + yOffset * dpmm, box.width, 0, strokeWidth));
+        yOffset += rowHeights[r] ?? 0;
       }
-      canvas.add(
-        new fabric.Polyline(
-          [
-            { x: box.left, y: box.top + yOffset * dpmm },
-            { x: box.left + box.width, y: box.top + yOffset * dpmm },
-          ],
-          { ...OBJECT_DEFAULTS_VECTOR, strokeWidth },
-        ),
-      );
+      canvas.add(makeLine(box.left, box.top + box.height, box.width, 0, strokeWidth));
 
       let xOffset = 0;
       for (let c = 0; c < cols; c++) {
-        canvas.add(
-          new fabric.Polyline(
-            [
-              { x: box.left + xOffset * dpmm, y: box.top },
-              { x: box.left + xOffset * dpmm, y: box.top + box.height },
-            ],
-            { ...OBJECT_DEFAULTS_VECTOR, strokeWidth },
-          ),
-        );
+        canvas.add(makeLine(box.left + xOffset * dpmm, box.top, 0, box.height, strokeWidth));
         xOffset += colWidths[c] ?? 0;
       }
-      canvas.add(
-        new fabric.Polyline(
-          [
-            { x: box.left + xOffset * dpmm, y: box.top },
-            { x: box.left + xOffset * dpmm, y: box.top + box.height },
-          ],
-          { ...OBJECT_DEFAULTS_VECTOR, strokeWidth },
-        ),
-      );
+      canvas.add(makeLine(box.left + box.width, box.top, 0, box.height, strokeWidth));
 
       // cell texts
       let cellIndex = 0;

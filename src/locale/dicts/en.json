@@ -295,6 +295,7 @@
     "cloud_templates.width": "Width",
     "cloud_templates.height": "Height",
     "cloud_templates.fetch": "Fetch",
+    "cloud_templates.load_more": "Load more",
     "fonts.title": "Custom fonts",
     "fonts.add": "Add",
     "fonts.browse": "Browse...",
