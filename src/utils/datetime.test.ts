@@ -86,10 +86,34 @@ describe("parseDateTimeInput / formatForInput roundtrip", () => {
 
   it("roundtrips time", () => {
     assert.equal(formatForInput(fixed, "time"), "14:05:09");
-    assert.deepEqual(parseDateTimeInput("14:05:09", "time"), new Date(1970, 0, 1, 14, 5, 9));
-    assert.deepEqual(parseDateTimeInput("14:05", "time"), new Date(1970, 0, 1, 14, 5, 0));
-    assert.deepEqual(parseDateTimeInput(formatForInput(fixed, "time"), "time"), new Date(1970, 0, 1, 14, 5, 9));
+    const parsed = parseDateTimeInput("14:05:09", "time");
+    assert.ok(parsed);
+    assert.equal(formatForInput(parsed, "time"), "14:05:09");
+    const parsedShort = parseDateTimeInput("14:05", "time");
+    assert.ok(parsedShort);
+    assert.equal(formatForInput(parsedShort, "time"), "14:05:00");
+    assert.deepEqual(parseDateTimeInput(formatForInput(fixed, "time"), "time"), parsed);
     assert.equal(parseDateTimeInput("24:00", "time"), undefined);
+  });
+
+  describe("time zones", () => {
+    const instant = new Date("2027-01-01T00:10:54Z");
+
+    it("formats time in the given zone", () => {
+      assert.equal(formatDateTime(instant, "time", "h24", "de-DE", "Europe/Berlin"), "01:10:54");
+      assert.equal(formatDateTime(instant, "time", "h24", "de-DE", "Asia/Shanghai"), "08:10:54");
+      assert.equal(formatDateTime(instant, "time", "h24", "de-DE", "UTC"), "00:10:54");
+    });
+
+    it("formats datetime in the given zone", () => {
+      assert.equal(formatDateTime(instant, "datetime", "de", "de-DE", "Europe/Berlin"), "01.01.2027 01:10");
+    });
+
+    it("parses and formats input in the given zone", () => {
+      const parsed = parseDateTimeInput("2027-01-01T14:05", "datetime", "Europe/Berlin");
+      assert.ok(parsed);
+      assert.equal(formatForInput(parsed, "datetime", "Europe/Berlin"), "2027-01-01T14:05:00");
+    });
   });
 
   it("roundtrips datetime", () => {

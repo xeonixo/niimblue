@@ -6,7 +6,9 @@
     dateTimeFormatsForKind,
     defaultDateTimeFormat,
     formatForInput,
+    localTimeZone,
     parseDateTimeInput,
+    TIME_ZONES,
     type DateTimeKind,
   } from "$/utils/datetime";
 
@@ -25,7 +27,7 @@
     if (selectedText.dateTimeValue) {
       const parsed = new Date(selectedText.dateTimeValue);
       if (!Number.isNaN(parsed.getTime())) {
-        return formatForInput(parsed, kind);
+        return formatForInput(parsed, kind, selectedText.dateTimeZone);
       }
     }
     return "";
@@ -48,13 +50,19 @@
   };
 
   const onValueChange = (e: Event) => {
-    const parsed = parseDateTimeInput((e.currentTarget as HTMLInputElement).value, kind);
+    const parsed = parseDateTimeInput((e.currentTarget as HTMLInputElement).value, kind, selectedText.dateTimeZone);
     selectedText.set({ dateTimeValue: parsed ? parsed.toISOString() : undefined });
     apply();
   };
 
   const onFormatChange = (e: Event) => {
     selectedText.set({ dateTimeFormat: (e.currentTarget as HTMLSelectElement).value });
+    apply();
+  };
+
+  const onTimeZoneChange = (e: Event) => {
+    const value = (e.currentTarget as HTMLSelectElement).value;
+    selectedText.set({ dateTimeZone: value === "" ? undefined : value });
     apply();
   };
 </script>
@@ -82,6 +90,19 @@
     aria-label={$tr("params.datetime.format")}>
     {#each formats as format (format.id)}
       <option value={format.id}>{format.label}</option>
+    {/each}
+  </select>
+</div>
+
+<div class="input-group input-group-sm flex-nowrap">
+  <span class="input-group-text" title={$tr("params.datetime.timezone")}><MdIcon icon="schedule" /></span>
+  <select
+    class="form-select"
+    value={selectedText.dateTimeZone ?? localTimeZone()}
+    onchange={onTimeZoneChange}
+    aria-label={$tr("params.datetime.timezone")}>
+    {#each TIME_ZONES as timeZone (timeZone.id)}
+      <option value={timeZone.id}>{timeZone.id === "" ? $tr("params.datetime.timezone.local") : timeZone.label}</option>
     {/each}
   </select>
 </div>

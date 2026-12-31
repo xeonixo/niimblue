@@ -7,9 +7,10 @@ interface UniqueTextboxExtProps {
   dateTimeLive: boolean;
   dateTimeValue?: string;
   dateTimeFormat?: string;
+  dateTimeZone?: string;
 }
 
-const TEXTBOX_PROPS: Array<keyof UniqueTextboxExtProps> = ["fontAutoSize", "dateTimeKind", "dateTimeLive", "dateTimeValue", "dateTimeFormat"];
+const TEXTBOX_PROPS: Array<keyof UniqueTextboxExtProps> = ["fontAutoSize", "dateTimeKind", "dateTimeLive", "dateTimeValue", "dateTimeFormat", "dateTimeZone"];
 
 const RTL_STRONG_CHAR_RE = /[\p{Script=Arabic}\p{Script=Hebrew}]/u;
 const LETTER_RE = /\p{Letter}/u;
@@ -46,6 +47,7 @@ export class TextboxExt<
   declare dateTimeLive: boolean;
   declare dateTimeValue?: string;
   declare dateTimeFormat?: string;
+  declare dateTimeZone?: string;
 
   private widthBeforeEditing?: number;
 
@@ -93,7 +95,7 @@ export class TextboxExt<
     if (!date) {
       return;
     }
-    const text = formatDateTime(date, this.dateTimeKind, formatId);
+    const text = formatDateTime(date, this.dateTimeKind, formatId, "de-DE", this.dateTimeZone);
     if (text && text !== this.text) {
       this.set({ text });
       this.syncTextDirection();

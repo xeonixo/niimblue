@@ -155,6 +155,8 @@
     "params.datetime.format": "Format",
     "params.datetime.live": "Live (aktuell)",
     "params.datetime.value": "Fester Wert",
+    "params.datetime.timezone": "Zeitzone",
+    "params.datetime.timezone.local": "Lokal (Browser)",
     "params.text.align.left": "Text ausrichten: Links",
     "params.text.align.right": "Text ausrichten: Rechts",
     "params.text.bold": "Fett",

@@ -228,6 +228,8 @@
     "params.datetime.format": "Format",
     "params.datetime.live": "Live (current)",
     "params.datetime.value": "Fixed value",
+    "params.datetime.timezone": "Time zone",
+    "params.datetime.timezone.local": "Local (browser)",
     "params.text.align.left": "Align text: Left",
     "params.text.align.right": "Align text: Right",
     "params.text.autosize": "Adjust text size to fit field width",
