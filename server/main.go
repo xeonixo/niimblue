@@ -40,6 +40,8 @@ var mimeTypes = map[string]string{
 	".jpg":         "image/jpeg",
 	".woff":        "font/woff",
 	".woff2":       "font/woff2",
+	".ttf":         "font/ttf",
+	".otf":         "font/otf",
 	".wasm":        "application/wasm",
 	".webmanifest": "application/manifest+json",
 	".xml":         "application/xml",

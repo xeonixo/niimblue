@@ -349,5 +349,9 @@
     "preview.page.next": "Nächste Seite",
     "preview.invert": "Invertieren",
     "preview.mirror": "Spiegeln",
-    "preview.lock": "Diesen Wert merken"
+    "preview.lock": "Diesen Wert merken",
+    "cloud_templates.load_more": "Mehr laden",
+    "cloud_templates.search": "Vorlagen suchen...",
+    "cloud_templates.no_results": "Keine Vorlagen für die Suche gefunden",
+    "cloud_templates.vip": "VIP"
 }

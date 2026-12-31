@@ -19,6 +19,8 @@ const NiimbotElementSchema = z.looseObject({
   height: z.number(),
   rotate: z.number().default(0),
   value: z.string().optional(),
+  fontFamily: z.string().optional(),
+  fontCode: z.string().optional(),
   fontSize: z.number().optional(),
   textAlignHorizonral: z.number().optional(),
   imageUrl: z.string().optional(),
@@ -40,6 +42,7 @@ const NiimbotElementSchema = z.looseObject({
     .array(
       z.looseObject({
         value: z.string().optional(),
+        fontFamily: z.string().optional(),
         fontSize: z.number().optional(),
         textAlignHorizonral: z.number().optional(),
         textAlignVertical: z.number().optional(),
@@ -62,6 +65,7 @@ export const NiimbotCloudTemplateSchema = z.looseObject({
   cableLength: z.number().optional(),
   previewImage: z.string().optional(),
   thumbnail: z.string().optional(),
+  hasVipRes: z.boolean().optional(),
   elements: z.array(NiimbotElementSchema).default([]),
 });
 
@@ -88,6 +92,104 @@ const IndustryPageResponseSchema = z.object({
 });
 
 let cachedToken: string | undefined;
+
+// NIIMBOT font library: code -> download URL (oss-print serves no CORS
+// headers, so fonts are fetched as ArrayBuffer and registered as data URLs).
+const FONT_LIBRARY_URL = "https://oss-print.niimbot.com/public_resources/static_resources/font.json";
+const FontLibrarySchema = z.array(
+  z.looseObject({ code: z.string(), path: z.string() }),
+);
+
+let fontLibraryPromise: Promise<Map<string, string>> | undefined;
+const loadedFontCodes = new Set<string>();
+
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  const CHUNK = 0x8000;
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
+  }
+  return btoa(binary);
+}
+
+// Fonts bundled in public/fonts/niimbot/ (the ones used by the user's own
+// cloud templates); all other codes fall back to the remote font library.
+const BUNDLED_FONTS: Record<string, string> = {
+  ZT188: "ZT188.ttf",
+  ZT352: "ZT352.ttf",
+  ZT355: "ZT355.ttf",
+  ZT450: "ZT450.ttf",
+  ZT693: "ZT693.ttf",
+  ZT708: "ZT708.otf",
+  ZT714: "ZT714.otf",
+  ZT730: "ZT730.otf",
+};
+
+async function registerFontFace(code: string, resp: Response): Promise<boolean> {
+  const mime = resp.headers.get("content-type") ?? "font/ttf";
+  const face = new FontFace(code, `url(data:${mime};base64,${arrayBufferToBase64(await resp.arrayBuffer())})`);
+  await face.load();
+  document.fonts.add(face);
+  loadedFontCodes.add(code);
+  return true;
+}
+
+async function loadNiimbotFont(code: string): Promise<boolean> {
+  if (loadedFontCodes.has(code)) {
+    return true;
+  }
+  if (typeof document === "undefined" || typeof FontFace === "undefined") {
+    return false;
+  }
+
+  try {
+    const bundled = BUNDLED_FONTS[code];
+    if (bundled) {
+      const resp = await fetch(`${import.meta.env.BASE_URL}fonts/niimbot/${bundled}`, {
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (resp.ok) {
+        return registerFontFace(code, resp);
+      }
+    }
+
+    fontLibraryPromise ??= fetch(FONT_LIBRARY_URL, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+      .then((resp) => resp.json())
+      .then((body) => new Map(FontLibrarySchema.parse(body).map((f) => [f.code, f.path])));
+    const url = (await fontLibraryPromise).get(code);
+    if (!url) {
+      return false;
+    }
+    const resp = await fetch(url, { signal: AbortSignal.timeout(30000) });
+    if (!resp.ok) {
+      return false;
+    }
+    return registerFontFace(code, resp);
+  } catch {
+    return false;
+  }
+}
+
+async function loadTemplateFonts(template: NiimbotCloudTemplate): Promise<void> {
+  const codes = new Set<string>();
+  for (const element of template.elements) {
+    const code = element.fontFamily ?? element.fontCode;
+    if (code) {
+      codes.add(code);
+    }
+    for (const cell of element.cells ?? []) {
+      if (cell.fontFamily) {
+        codes.add(cell.fontFamily);
+      }
+    }
+  }
+  await Promise.all([...codes].map(loadNiimbotFont));
+}
+
+function fontFamilyFor(code: string | undefined): string | undefined {
+  return code && loadedFontCodes.has(code) ? code : undefined;
+}
 
 function userAgent(): string {
   return `OS/Android AppVersionName/6.7.4 DeviceId/niimblue referer/CP001Mobile`;
@@ -220,6 +322,17 @@ function elementBox(element: z.infer<typeof NiimbotElementSchema>, dpmm: number,
   };
 }
 
+function makeLine(left: number, top: number, width: number, height: number, strokeWidth: number, angle = 0): fabric.Polyline {
+  // Polyline points are relative to the object's left/top.
+  return new fabric.Polyline(
+    [
+      { x: 0, y: 0 },
+      { x: width, y: height },
+    ],
+    { ...OBJECT_DEFAULTS_VECTOR, left, top, strokeWidth, angle },
+  );
+}
+
 async function addElement(canvas: fabric.Canvas, template: NiimbotCloudTemplate, element: z.infer<typeof NiimbotElementSchema>, dpmm: number) {
   const box = elementBox(element, dpmm, template);
 
@@ -236,8 +349,10 @@ async function addElement(canvas: fabric.Canvas, template: NiimbotCloudTemplate,
         }
       }
 
+      const fontFamily = fontFamilyFor(element.fontFamily ?? element.fontCode);
       const obj = new TextboxExt(text, {
         ...OBJECT_DEFAULTS_TEXT,
+        ...(fontFamily ? { fontFamily } : {}),
         left: box.left,
         top: box.top,
         width: box.width,
@@ -265,18 +380,7 @@ async function addElement(canvas: fabric.Canvas, template: NiimbotCloudTemplate,
       break;
     }
     case "line": {
-      const obj = new fabric.Polyline(
-        [
-          { x: box.left, y: box.top },
-          { x: box.left + box.width, y: box.top + box.height },
-        ],
-        {
-          ...OBJECT_DEFAULTS_VECTOR,
-          strokeWidth: (element.lineWidth ?? 0.2) * dpmm,
-          angle: box.angle,
-        },
-      );
-      canvas.add(obj);
+      canvas.add(makeLine(box.left, box.top, box.width, box.height, (element.lineWidth ?? 0.2) * dpmm, box.angle));
       break;
     }
     case "barcode": {
@@ -348,15 +452,7 @@ async function addElement(canvas: fabric.Canvas, template: NiimbotCloudTemplate,
           }),
         );
       } else if (element.graphType === 5) {
-        canvas.add(
-          new fabric.Polyline(
-            [
-              { x: box.left, y: box.top },
-              { x: box.left + box.width, y: box.top + box.height },
-            ],
-            { ...OBJECT_DEFAULTS_VECTOR, strokeWidth, angle: box.angle },
-          ),
-        );
+        canvas.add(makeLine(box.left, box.top, box.width, box.height, strokeWidth, box.angle));
       } else {
         // 3 = rectangle, 4 = rounded rectangle (default: rectangle)
         const radius = element.graphType === 4 ? Math.min(box.width, box.height) / 6 : (element.cornerRadius ?? 0) * dpmm;
@@ -435,50 +531,17 @@ async function addElement(canvas: fabric.Canvas, template: NiimbotCloudTemplate,
       // grid lines
       let yOffset = 0;
       for (let r = 0; r < rows; r++) {
-        const h = rowHeights[r] ?? 0;
-        canvas.add(
-          new fabric.Polyline(
-            [
-              { x: box.left, y: box.top + yOffset * dpmm },
-              { x: box.left + box.width, y: box.top + yOffset * dpmm },
-            ],
-            { ...OBJECT_DEFAULTS_VECTOR, strokeWidth },
-          ),
-        );
-        yOffset += h;
+        canvas.add(makeLine(box.left, box.top + yOffset * dpmm, box.width, 0, strokeWidth));
+        yOffset += rowHeights[r] ?? 0;
       }
-      canvas.add(
-        new fabric.Polyline(
-          [
-            { x: box.left, y: box.top + yOffset * dpmm },
-            { x: box.left + box.width, y: box.top + yOffset * dpmm },
-          ],
-          { ...OBJECT_DEFAULTS_VECTOR, strokeWidth },
-        ),
-      );
+      canvas.add(makeLine(box.left, box.top + box.height, box.width, 0, strokeWidth));
 
       let xOffset = 0;
       for (let c = 0; c < cols; c++) {
-        canvas.add(
-          new fabric.Polyline(
-            [
-              { x: box.left + xOffset * dpmm, y: box.top },
-              { x: box.left + xOffset * dpmm, y: box.top + box.height },
-            ],
-            { ...OBJECT_DEFAULTS_VECTOR, strokeWidth },
-          ),
-        );
+        canvas.add(makeLine(box.left + xOffset * dpmm, box.top, 0, box.height, strokeWidth));
         xOffset += colWidths[c] ?? 0;
       }
-      canvas.add(
-        new fabric.Polyline(
-          [
-            { x: box.left + xOffset * dpmm, y: box.top },
-            { x: box.left + xOffset * dpmm, y: box.top + box.height },
-          ],
-          { ...OBJECT_DEFAULTS_VECTOR, strokeWidth },
-        ),
-      );
+      canvas.add(makeLine(box.left + box.width, box.top, 0, box.height, strokeWidth));
 
       // cell texts
       let cellIndex = 0;
@@ -499,6 +562,7 @@ async function addElement(canvas: fabric.Canvas, template: NiimbotCloudTemplate,
               originX: "left",
               originY: "top",
               textAlign: cell.textAlignHorizonral === 2 ? "right" : cell.textAlignHorizonral === 1 ? "center" : "left",
+              ...(fontFamilyFor(cell.fontFamily) ? { fontFamily: fontFamilyFor(cell.fontFamily) } : {}),
               fontSize: cell.fontSize ? cell.fontSize * dpmm : undefined,
             });
             canvas.add(obj);
@@ -540,6 +604,7 @@ async function addElement(canvas: fabric.Canvas, template: NiimbotCloudTemplate,
 }
 
 export async function niimbotTemplateToExported(template: NiimbotCloudTemplate, dpmm: number): Promise<ExportedLabelTemplate> {
+  await loadTemplateFonts(template);
   const label = toLabelProps(template, dpmm);
   const pxSize = {
     width: Math.max(Math.floor(label.width * dpmm), 1),
