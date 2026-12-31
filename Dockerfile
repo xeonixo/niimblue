@@ -1,4 +1,4 @@
-FROM node:25-alpine AS builder
+FROM --platform=$BUILDPLATFORM node:25-alpine AS web
 
 WORKDIR /app
 
@@ -8,10 +8,31 @@ RUN npm ci
 
 COPY . .
 
-RUN npm run sv-check && npm run build
+RUN npm run sv-check && npm run build-server
 
-FROM nginx:1.27-alpine AS server
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS server
 
-COPY --from=builder /app/dist/ /usr/share/nginx/html/
+ARG TARGETOS TARGETARCH
 
-EXPOSE 80
+WORKDIR /src
+
+COPY server/ .
+
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /niimblue-server . \
+ && mkdir /data
+
+FROM scratch
+
+COPY --from=server /niimblue-server /niimblue-server
+COPY --from=web /app/dist /dist
+COPY --from=server --chown=65532:65532 /data /data
+
+ENV HOST=0.0.0.0 PORT=8080 DATA_DIR=/data STATIC_DIR=/dist
+
+USER 65532:65532
+
+VOLUME /data
+
+EXPOSE 8080
+
+CMD ["/niimblue-server"]

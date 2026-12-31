@@ -6,6 +6,8 @@
   import { ExportedLabelTemplateSchema, type ExportedLabelTemplate } from "$/types";
   import { LocalStoragePersistence } from "$/utils/persistence";
   import { Toasts } from "$/utils/toasts";
+  import * as labelLibrary from "$/utils/label_library";
+  import { usesLabelServer } from "$/utils/label_library";
   import { FileUtils } from "$/utils/file_utils";
   import * as fabric from "fabric";
   import { isStandaloneApp } from "$/utils/browser.svelte";
@@ -29,7 +31,9 @@
     $props();
 
   let savedLabels = $state<ExportedLabelTemplate[]>([]);
-  let selectedIndex = $state<number>(-1);
+  let selectedId = $state<string>();
+  let selectedIndex = $derived(savedLabels.findIndex((l) => l.id === selectedId));
+  let busy = $state<boolean>(false);
   let title = $state<string>("");
   let usedSpace = $state<number>(0);
   let customDefaultTemplate = $state<boolean>(LocalStoragePersistence.hasCustomDefaultTemplate());
@@ -60,8 +64,8 @@
 
     $appConfig.savedLabelsSortMode = newMode;
 
-    sortAndAssign(LocalStoragePersistence.loadLabels());
-    selectedIndex = -1;
+    sortAndAssign(savedLabels);
+    selectedId = undefined;
     title = "";
   };
 
@@ -80,8 +84,8 @@
 
     $appConfig.savedLabelsSortMode = newMode;
 
-    sortAndAssign(LocalStoragePersistence.loadLabels());
-    selectedIndex = -1;
+    sortAndAssign(savedLabels);
+    selectedId = undefined;
     title = "";
   };
 
@@ -90,8 +94,38 @@
   };
 
   const onLabelSelected = (index: number) => {
-    selectedIndex = index;
+    selectedId = savedLabels[index]?.id;
     title = savedLabels[index]?.title ?? "";
+  };
+
+  const showError = (e: unknown, prefix: string) => {
+    if (e instanceof z.ZodError) {
+      Toasts.zodErrors(e, prefix);
+    } else {
+      Toasts.error(e);
+    }
+  };
+
+  /** Run one storage request at a time, so a double click cannot save twice */
+  const runBusy = async (action: () => Promise<void>, errorPrefix: string) => {
+    if (busy) {
+      return;
+    }
+
+    busy = true;
+
+    try {
+      await action();
+    } catch (e) {
+      showError(e, errorPrefix);
+    } finally {
+      busy = false;
+      calcUsedSpace();
+    }
+  };
+
+  const reload = async () => {
+    sortAndAssign(await labelLibrary.load());
   };
 
   const onLabelExport = (idx: number) => {
@@ -102,58 +136,58 @@
     }
   };
 
-  const onLabelDelete = (idx: number) => {
-    selectedIndex = -1;
-    const result = [...savedLabels];
-    result.splice(idx, 1);
-    LocalStoragePersistence.saveLabels(result);
+  const onLabelDelete = async (idx: number) => {
+    const id = savedLabels[idx].id!;
 
-    sortAndAssign(result);
+    try {
+      await labelLibrary.remove(id);
+    } catch (e) {
+      showError(e, "Label delete error:");
+      return;
+    }
+
+    sortAndAssign(savedLabels.filter((l) => l.id !== id));
+    selectedId = undefined;
     title = "";
     calcUsedSpace();
   };
 
-  const saveLabels = (labels: ExportedLabelTemplate[]) => {
-    const { zodErrors, otherErrors } = LocalStoragePersistence.saveLabels(labels);
-    zodErrors.forEach((e) => Toasts.zodErrors(e, "Label save error"));
-    otherErrors.forEach((e) => Toasts.error(e));
+  const onSaveReplaceClicked = () =>
+    runBusy(async () => {
+      const id = selectedId;
 
-    if (zodErrors.length === 0 && otherErrors.length === 0) {
-      sortAndAssign(labels);
-    }
+      if (id === undefined) {
+        return;
+      }
 
-    calcUsedSpace();
-    onSave?.();
-  };
+      const confirmResult = await appConfirm({
+        title: $tr("editor.warning.save"),
+        buttons: ["yes", "no"],
+      });
 
-  const onSaveReplaceClicked = async () => {
-    if (selectedIndex === -1) {
-      return;
-    }
+      if (confirmResult !== "yes") {
+        return;
+      }
 
-    const confirmResult = await appConfirm({
-      title: $tr("editor.warning.save"),
-      buttons: ["yes", "no"],
-    });
+      const label = onRequestLabelTemplate();
+      label.title = title;
 
-    if (confirmResult !== "yes") {
-      return;
-    }
+      await labelLibrary.replace(id, label);
 
-    const label = onRequestLabelTemplate();
-    label.title = title;
-
-    const result = [...savedLabels];
-    result[selectedIndex] = label;
-
-    saveLabels(result);
-  };
+      sortAndAssign(savedLabels.map((l) => (l.id === id ? { ...label, id } : l)));
+      onSave?.();
+    }, "Label save error");
 
   const onMakeDefaultClicked = () => {
     const label = onRequestLabelTemplate();
     label.title = title;
     label.thumbnailBase64 = undefined;
-    LocalStoragePersistence.saveDefaultTemplate(label);
+    try {
+      LocalStoragePersistence.saveDefaultTemplate(label);
+    } catch (e) {
+      showError(e, "Label save error");
+      return;
+    }
     customDefaultTemplate = true;
     calcUsedSpace();
     onSave?.();
@@ -165,12 +199,16 @@
     calcUsedSpace();
   };
 
-  const onSaveClicked = () => {
-    const label = onRequestLabelTemplate();
-    label.title = title;
-    const result = [...savedLabels, label];
-    saveLabels(result);
-  };
+  const onSaveClicked = () =>
+    runBusy(async () => {
+      const label = onRequestLabelTemplate();
+      label.title = title;
+      const id = await labelLibrary.add(label);
+
+      // the template carries a generated id of its own, the stored one must win
+      sortAndAssign([...savedLabels, { ...label, id }]);
+      onSave?.();
+    }, "Label save error");
 
   const loadLabel = async (label: ExportedLabelTemplate) => {
     let message = "";
@@ -242,24 +280,38 @@
         return;
       }
 
-      const { zodErrors, otherErrors } = LocalStoragePersistence.appendLabels(items);
+      await runBusy(async () => {
+        if (usesLabelServer) {
+          // items are already validated; one request each, so reload to show what was stored
+          try {
+            for (const item of items) {
+              await labelLibrary.add(item);
+            }
+          } catch (e) {
+            showError(e, "Label import error:");
+            await reload();
+            return;
+          }
+        } else {
+          const { zodErrors, otherErrors } = LocalStoragePersistence.appendLabels(items);
 
-      zodErrors.forEach((e) => Toasts.zodErrors(e, "Label import error:"));
-      otherErrors.forEach((e) => Toasts.error(e));
+          zodErrors.forEach((e) => Toasts.zodErrors(e, "Label import error:"));
+          otherErrors.forEach((e) => Toasts.error(e));
 
-      if (zodErrors.length !== 0 || otherErrors.length !== 0) {
-        return;
-      }
+          if (zodErrors.length !== 0 || otherErrors.length !== 0) {
+            return;
+          }
+        }
 
-      sortAndAssign(LocalStoragePersistence.loadLabels());
-      selectedIndex = -1;
-      calcUsedSpace();
+        await reload();
+        selectedId = undefined;
 
-      Toasts.message(
-        items.length === 1
-          ? $tr("params.saved_labels.import.added_one")
-          : $tr("params.saved_labels.import.added_many").replace("{count}", String(items.length)),
-      );
+        Toasts.message(
+          items.length === 1
+            ? $tr("params.saved_labels.import.added_one")
+            : $tr("params.saved_labels.import.added_many").replace("{count}", String(items.length)),
+        );
+      }, "Label import error:");
     } catch (e) {
       if (e instanceof z.ZodError) {
         Toasts.zodErrors(e, "Label import error:");
@@ -327,7 +379,7 @@
         }
       }
 
-      navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(url);
       Toasts.message($tr("params.saved_labels.save.url.copied"));
       onSave?.();
     } catch (e) {
@@ -336,15 +388,17 @@
   };
 
   onMount(() => {
-    sortAndAssign(LocalStoragePersistence.loadLabels());
-    calcUsedSpace();
+    runBusy(reload, "Labels load error:");
   });
 </script>
 
-<AppModal title={$tr("params.saved_labels.menu_title")} {onClose} bind:this={modalRef} size="lg">
+<AppModal
+  title={$tr(usesLabelServer ? "params.saved_labels.menu_title.server" : "params.saved_labels.menu_title")} {onClose} bind:this={modalRef} size="lg">
   <div class="mb-1">
-    {usedSpace}
-    {$tr("params.saved_labels.kb_used")}
+    {#if !usesLabelServer}
+      {usedSpace}
+      {$tr("params.saved_labels.kb_used")}
+    {/if}
 
     {#if csvEnabled}
       <div class="pt-1 text-warning">
@@ -370,7 +424,7 @@
           </button>
         </li>
         <li>
-          <button class="dropdown-item" onclick={onImportToListClicked}>
+          <button class="dropdown-item" onclick={onImportToListClicked} disabled={busy}>
             {$tr("params.saved_labels.load.json.list")}
           </button>
         </li>
@@ -459,13 +513,13 @@
       {/if}
     </div>
 
-    <button class="btn btn-sm btn-secondary" onclick={onSaveClicked}>
+    <button class="btn btn-sm btn-secondary" onclick={onSaveClicked} disabled={busy}>
       <MdIcon icon="save" />
       {$tr("params.saved_labels.save.browser")}
     </button>
 
     {#if selectedIndex !== -1}
-      <button class="btn btn-sm btn-secondary" onclick={onSaveReplaceClicked}>
+      <button class="btn btn-sm btn-secondary" onclick={onSaveReplaceClicked} disabled={busy}>
         <MdIcon icon="edit_note" />
         {$tr("params.saved_labels.save.browser.replace")}
       </button>

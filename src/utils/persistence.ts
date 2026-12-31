@@ -180,47 +180,25 @@ export class LocalStoragePersistence {
     return { zodErrors, otherErrors };
   }
 
-  static saveLabels(labels: ExportedLabelTemplate[]): {
-    zodErrors: z.ZodError[];
-    otherErrors: Error[];
-  } {
-    const zodErrors: z.ZodError[] = [];
-    const otherErrors: Error[] = [];
+  /**
+   * @throws {z.ZodError}
+   */
+  static addLabel(label: ExportedLabelTemplate): string {
+    const key = this.createUidForLabel(label);
+    this.replaceLabel(key, label);
+    return key;
+  }
 
-    Object.keys(localStorage).forEach((key) => {
-      if (key.startsWith("saved_label")) {
-        localStorage.removeItem(key);
-      }
-    });
+  /**
+   * A single setItem, so the old value survives a quota error
+   * @throws {z.ZodError}
+   */
+  static replaceLabel(key: string, label: ExportedLabelTemplate) {
+    this.validateAndSaveObject(key, label, ExportedLabelTemplateSchema.omit({ id: true }));
+  }
 
-    labels.forEach((label) => {
-      try {
-        if (label.timestamp === undefined) {
-          label.timestamp = FileUtils.timestamp();
-        }
-
-        const basename = `saved_label_${label.timestamp}`;
-        let counter = 0;
-
-        while (`${basename}_${counter}` in localStorage) {
-          counter++;
-        }
-
-        this.validateAndSaveObject(
-          this.createUidForLabel(label),
-          label,
-          ExportedLabelTemplateSchema.omit({ id: true }),
-        );
-      } catch (e) {
-        if (e instanceof z.ZodError) {
-          zodErrors.push(e);
-        }
-        if (e instanceof Error) {
-          otherErrors.push(e);
-        }
-      }
-    });
-    return { zodErrors, otherErrors };
+  static removeLabel(key: string) {
+    localStorage.removeItem(key);
   }
 
   /**
@@ -238,8 +216,6 @@ export class LocalStoragePersistence {
     const items: ExportedLabelTemplate[] = [];
 
     if (legacyLabel !== null && legacyCanvas !== null) {
-      localStorage.removeItem("saved_canvas_props");
-      localStorage.removeItem("saved_canvas_data");
       const item: ExportedLabelTemplate = {
         label: legacyLabel,
         canvas: legacyCanvas,
@@ -250,6 +226,8 @@ export class LocalStoragePersistence {
         item,
         ExportedLabelTemplateSchema,
       );
+      localStorage.removeItem("saved_canvas_props");
+      localStorage.removeItem("saved_canvas_data");
     }
 
     Object.keys(localStorage)

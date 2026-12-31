@@ -158,6 +158,41 @@ To get static files run `npm run build` (result builds to `dist`) or download `n
 
 Follow the instructions in the [wiki](https://github.com/MultiMote/niimblue/wiki/Running-own-instance-with-Docker).
 
+#### Server label library
+
+`server/` is a small Go program (standard library only) that serves the web app and a shared label library. Each label is a JSON file in `DATA_DIR/labels`, so all browsers using the same instance see the same labels.
+
+> [!NOTE]
+> The wiki page above describes the upstream image, which has no label library. Use the steps below instead.
+
+Without Docker, it needs Node (to build the web app) and Go 1.26 or newer:
+
+```bash
+npm ci
+npm run build-server
+npm start
+```
+
+Open http://localhost:8080. The server reads `PORT` (default 8080), `HOST` (default 127.0.0.1), `DATA_DIR` (default `./data`) and `STATIC_DIR` (default `./dist`) from the environment.
+
+With Docker, the image contains only the Go binary and the built web app (`FROM scratch`, runs as uid 65532):
+
+```bash
+docker compose up -d --build
+```
+
+Open http://localhost:8080. The port is published on `127.0.0.1` only, and labels are kept in the `niimblue-data` volume. A bind mount for `/data` must be writable by uid 65532.
+
+Development: run `npm start` in one terminal and `npm run dev-server` in another. Vite proxies `/api` to localhost:8080.
+
+Moving labels to a new instance: in the old instance, export all labels as JSON before switching. Then open the new instance and use **Import > To list**.
+
+Backup: copy the labels directory (`DATA_DIR/labels`; with Docker, the `niimblue-data` volume).
+
+Security: there is no login. Keep the server on localhost, or publish it beyond localhost only behind a reverse proxy with HTTPS and authentication.
+
+Presets, fonts, icons and the default label are still stored in the browser, not on the server.
+
 ### Desktop standalone app (Tauri)
 
 The desktop app is located in `standalone-apps/tauri` and is built for both Windows and Linux.

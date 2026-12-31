@@ -80,6 +80,12 @@
     menuIndex = -1;
     deleteIndex = -1;
   };
+
+  // the armed delete and the menu are index based, drop them when the list changes
+  $effect(() => {
+    void labels;
+    closeMenu();
+  });
 </script>
 
 <div class="labels-browser border {className}">

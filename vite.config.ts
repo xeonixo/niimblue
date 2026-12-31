@@ -22,6 +22,9 @@ export default defineConfig(({ mode }) => {
       __APP_COMMIT__: JSON.stringify(process.env.COMMIT_HASH),
       __BUILD_DATE__: JSON.stringify(getDate()),
     },
+    server: {
+      proxy: { "/api": "http://localhost:8080" },
+    },
     optimizeDeps: {
       include: ["@mmote/niimbluelib"], // Fix browser error when using `npm link @mmote/niimbluelib`
     },

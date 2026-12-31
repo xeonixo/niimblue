@@ -5,3 +5,5 @@
 CLAUDE.md
 /standalone-apps/capacitor
 /standalone-apps/tauri-windows
+/data
+/dist-server
