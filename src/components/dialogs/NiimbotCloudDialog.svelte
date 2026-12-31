@@ -25,7 +25,14 @@
   let publicHeight = $state(30);
   let publicPage = $state(0);
   let publicHasMore = $state(false);
+  let search = $state("");
   const PUBLIC_PAGE_SIZE = 50;
+
+  const filteredTemplates = $derived(
+    search.trim()
+      ? templates.filter((t) => t.name.toLowerCase().includes(search.trim().toLowerCase()))
+      : templates,
+  );
 
   const loginAndFetch = async () => {
     if (!account || !password) {
@@ -89,10 +96,11 @@
     token = undefined;
     publicPage = 0;
     publicHasMore = false;
+    search = "";
   };
 </script>
 
-<AppModal title={$tr("cloud_templates.title")} bind:show>
+<AppModal title={$tr("cloud_templates.title")} bind:show size="lg" tall>
   <div class="btn-group btn-group-sm mb-3" role="group">
     <button class="btn {mode === 'mine' ? 'btn-secondary' : 'btn-outline-secondary'}" onclick={() => switchMode("mine")}>
       {$tr("cloud_templates.mine")}
@@ -131,22 +139,43 @@
   {#if templates.length === 0 && (mode === "public" || token)}
     <div>{$tr("cloud_templates.empty")}</div>
   {:else if templates.length > 0}
-    <div class="list-group">
-      {#each templates as template (template.id)}
-        <button
-          class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
-          disabled={loadingId !== undefined}
-          onclick={() => loadTemplate(template)}>
-          <span>
-            {template.name}
-            <span class="text-secondary">({template.width}×{template.height} mm)</span>
-          </span>
-          {#if loadingId === template.id}
-            <span class="spinner-border spinner-border-sm" role="status"></span>
-          {/if}
-        </button>
-      {/each}
+    <div class="input-group input-group-sm mb-2">
+      <input class="form-control" type="search" placeholder={$tr("cloud_templates.search")} bind:value={search} />
     </div>
+    {#if filteredTemplates.length === 0}
+      <div>{$tr("cloud_templates.no_results")}</div>
+    {:else}
+      <div class="row g-2 overflow-auto" style="max-height: 60vh">
+        {#each filteredTemplates as template (template.id)}
+          {@const thumb = template.thumbnail ?? template.previewImage}
+          <div class="col-6 col-md-4">
+            <button
+              class="card h-100 text-start p-0 text-bg-dark border-secondary overflow-hidden"
+              disabled={loadingId !== undefined}
+              onclick={() => loadTemplate(template)}>
+              {#if thumb}
+                <img
+                  src={thumb}
+                  alt=""
+                  loading="lazy"
+                  class="card-img-top bg-white"
+                  style="display: block; width: 100%; height: 120px; object-fit: contain"
+                  onerror={(e) => ((e.currentTarget as HTMLImageElement).style.display = "none")} />
+              {/if}
+              <div class="card-body p-2 d-flex align-items-start justify-content-between gap-2">
+                <span>
+                  <span class="d-block text-truncate small fw-semibold">{template.name}</span>
+                  <span class="text-secondary small">{template.width}×{template.height} mm</span>
+                </span>
+                {#if loadingId === template.id}
+                  <span class="spinner-border spinner-border-sm" role="status"></span>
+                {/if}
+              </div>
+            </button>
+          </div>
+        {/each}
+      </div>
+    {/if}
     {#if mode === "public" && publicHasMore}
       <button class="btn btn-outline-secondary btn-sm mt-2" disabled={busy} onclick={() => fetchPublic(true)}>
         {$tr("cloud_templates.load_more")}

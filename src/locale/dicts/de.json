@@ -238,5 +238,7 @@
     "cloud_templates.width": "Breite",
     "cloud_templates.height": "Höhe",
     "cloud_templates.fetch": "Abrufen",
-    "cloud_templates.load_more": "Mehr laden"
+    "cloud_templates.load_more": "Mehr laden",
+    "cloud_templates.search": "Vorlagen suchen...",
+    "cloud_templates.no_results": "Keine Vorlagen für die Suche gefunden"
 }
