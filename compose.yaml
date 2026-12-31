@@ -1,6 +1,13 @@
 services:
   niimblue:
-    build: .
+    build:
+      context: .
+      args:
+        # Default timezone for new date/time objects (build-time; per-object override in the inspector)
+        VITE_DEFAULT_TIMEZONE: Europe/Berlin
+    # Server timezone (logs only; date/time objects use the browser/build default)
+    environment:
+      - TZ=Europe/Berlin
     # There is no login. Publish beyond localhost only behind a reverse proxy with HTTPS and authentication.
     ports:
       - "127.0.0.1:8080:8080"

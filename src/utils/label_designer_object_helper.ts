@@ -9,7 +9,7 @@ import { Toasts } from "$/utils/toasts";
 import { FileUtils } from "$/utils/file_utils";
 import { CanvasUtils } from "$/utils/canvas_utils";
 import { TextboxExt, TextboxExtProps } from "$/fabric-object/textbox-ext";
-import { defaultDateTimeFormat, formatDateTime, localTimeZone, type DateTimeKind } from "$/utils/datetime";
+import { defaultDateTimeFormat, defaultTimeZone, formatDateTime, type DateTimeKind } from "$/utils/datetime";
 
 export class LabelDesignerObjectHelper {
   static async addSvg(canvas: fabric.Canvas, svgCode: string): Promise<fabric.FabricObject | fabric.Group> {
@@ -97,7 +97,7 @@ export class LabelDesignerObjectHelper {
 
   static addDateTime(canvas: fabric.Canvas, kind: DateTimeKind): TextboxExt {
     const formatId = defaultDateTimeFormat(kind);
-    const timeZone = localTimeZone();
+    const timeZone = defaultTimeZone();
     const obj = new TextboxExt(formatDateTime(new Date(), kind, formatId, "de-DE", timeZone), {
       ...OBJECT_DEFAULTS_TEXT,
       dateTimeKind: kind,

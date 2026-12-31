@@ -6,7 +6,7 @@
     dateTimeFormatsForKind,
     defaultDateTimeFormat,
     formatForInput,
-    localTimeZone,
+    defaultTimeZone,
     parseDateTimeInput,
     TIME_ZONES,
     type DateTimeKind,
@@ -98,7 +98,7 @@
   <span class="input-group-text" title={$tr("params.datetime.timezone")}><MdIcon icon="schedule" /></span>
   <select
     class="form-select"
-    value={selectedText.dateTimeZone ?? localTimeZone()}
+    value={selectedText.dateTimeZone ?? defaultTimeZone()}
     onchange={onTimeZoneChange}
     aria-label={$tr("params.datetime.timezone")}>
     {#each TIME_ZONES as timeZone (timeZone.id)}

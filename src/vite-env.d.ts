@@ -8,6 +8,8 @@ declare const __BUILD_DATE__: string;
 interface ImportMetaEnv {
   /** "true" stores saved labels on the server (server/) instead of the browser */
   readonly VITE_LABEL_SERVER?: string;
+  /** Default timezone for new date/time objects, e.g. "Europe/Berlin" (build-time) */
+  readonly VITE_DEFAULT_TIMEZONE?: string;
 }
 
 // not declared in ts lib, experimental feature

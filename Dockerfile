@@ -8,7 +8,9 @@ RUN npm ci
 
 COPY . .
 
-RUN npm run sv-check && npm run build-server
+# Default timezone for new date/time objects (Vite inlines build-time env vars)
+ARG VITE_DEFAULT_TIMEZONE
+RUN export VITE_DEFAULT_TIMEZONE="${VITE_DEFAULT_TIMEZONE}" && npm run sv-check && npm run build-server
 
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS server
 

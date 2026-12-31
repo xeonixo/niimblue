@@ -61,6 +61,9 @@ export const TIME_ZONES: TimeZoneOption[] = [
 
 export const localTimeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
 
+/** Default for new date/time objects: VITE_DEFAULT_TIMEZONE (build-time) if set, else the browser's zone. */
+export const defaultTimeZone = (): string => import.meta.env?.VITE_DEFAULT_TIMEZONE || localTimeZone();
+
 const resolveTimeZone = (timeZone?: string): string => (timeZone ? timeZone : localTimeZone());
 
 const pad2 = (v: number): string => String(v).padStart(2, "0");
