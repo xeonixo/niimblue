@@ -83,10 +83,10 @@
 
 <AppModal title={$tr("cloud_templates.title")} bind:show>
   <div class="btn-group btn-group-sm mb-3" role="group">
-    <button class="btn {mode === 'mine' ? 'btn-secondary' : 'btn-outline-secondary'}" onclick={() => switchMode("mine")}>
+    <button class="btn btn-outline-secondary" class:active={mode === 'mine'} onclick={() => switchMode("mine")}>
       {$tr("cloud_templates.mine")}
     </button>
-    <button class="btn {mode === 'public' ? 'btn-secondary' : 'btn-outline-secondary'}" onclick={() => switchMode("public")}>
+    <button class="btn btn-outline-secondary" class:active={mode === 'public'} onclick={() => switchMode("public")}>
       {$tr("cloud_templates.public")}
     </button>
   </div>
@@ -99,7 +99,7 @@
       <input class="form-control" type="number" min="1" bind:value={publicHeight} />
       <span class="input-group-text">mm</span>
     </div>
-    <button class="btn btn-secondary btn-sm mb-3" disabled={busy} onclick={fetchPublic}>
+    <button class="btn btn-primary btn-sm mb-3" disabled={busy} onclick={fetchPublic}>
       {$tr("cloud_templates.fetch")}
     </button>
   {:else if !token}
@@ -112,7 +112,7 @@
       <span class="input-group-text">{$tr("cloud_templates.password")}</span>
       <input class="form-control" type="password" bind:value={password} autocomplete="current-password" />
     </div>
-    <button class="btn btn-secondary btn-sm" disabled={busy} onclick={loginAndFetch}>
+    <button class="btn btn-primary btn-sm" disabled={busy} onclick={loginAndFetch}>
       {$tr("cloud_templates.login")}
     </button>
   {/if}

@@ -38,76 +38,64 @@
   });
 </script>
 
-<div class="page-wrapper d-flex flex-column min-vh-100">
-  <div class="container my-2 flex-grow-1">
-    <div class="row align-items-center mb-3">
-      <div class="col">
-        <h1 class="title">
-          <span class="niim">Niim</span><span class="blue">Blue{isStandalone ? "s" : ""}</span>
-        </h1>
-      </div>
-      <div class="col-12 col-md-auto d-flex flex-wrap align-items-center justify-content-end gap-3">
-        <button
-          class="btn btn-secondary btn-sm"
-          title={$tr("cloud_templates.title")}
-          onclick={() => (cloudDialogShow = true)}>
-          <MdIcon icon="cloud_download" />
-        </button>
-        <LabelRfidIdentifier />
-        <PrinterConnector />
-      </div>
+<div class="app">
+  <header class="app-header">
+    <h1 class="wordmark">
+      <span class="niim">Niim</span><span class="blue">Blue{isStandalone ? "s" : ""}</span>
+    </h1>
+    <div class="header-actions">
+      <button
+        class="btn"
+        title={$tr("cloud_templates.title")}
+        aria-label={$tr("cloud_templates.title")}
+        onclick={() => (cloudDialogShow = true)}>
+        <MdIcon icon="cloud_download" />
+        <span class="d-none d-lg-inline">{$tr("cloud_templates.title")}</span>
+      </button>
+      <LabelRfidIdentifier />
+      <PrinterConnector />
     </div>
-    <div class="row">
-      <div class="col">
-        <BrowserWarning />
-      </div>
-    </div>
+  </header>
 
-    <div class="row">
-      <div class="col">
-        <LabelDesigner />
-      </div>
-    </div>
-  </div>
+  <BrowserWarning />
 
-  <div class="footer text-end text-secondary p-3">
-    <div>
-      <select class="form-select form-select-sm text-secondary d-inline-block w-auto" bind:value={$locale}>
-        {#each Object.entries(locales) as [key, name] (key)}
-          <option value={key}>{name}</option>
-        {/each}
-      </select>
-    </div>
-    <div>
+  <main class="app-main">
+    <LabelDesigner />
+  </main>
+
+  <footer class="app-footer">
+    <select class="form-select form-select-sm language" aria-label="Language" bind:value={$locale}>
+      {#each Object.entries(locales) as [key, name] (key)}
+        <option value={key}>{name}</option>
+      {/each}
+    </select>
+    <span>
       {#if appVersion}
-        <a
-          class="text-secondary"
-          href="https://github.com/MultiMote/niimblue/releases/tag/{appReleaseTag || appVersion}">
+        <a href="https://github.com/MultiMote/niimblue/releases/tag/{appReleaseTag || appVersion}">
           {appVersion}
         </a>
         {#if updateInfo.updateAvailable}
           <button
-            class="btn btn-link p-0 text-warning"
+            class="btn text-warning footer-btn"
             title={$tr("main.changelog.new_version")}
+            aria-label={$tr("main.changelog.new_version")}
             onclick={() => (changelogShow = true)}>
             <MdIcon icon="new_releases" />
           </button>
         {/if}
       {:else if appCommit}
-        <a class="text-secondary" href="https://github.com/MultiMote/niimblue/commit/{appCommit}">
+        <a href="https://github.com/MultiMote/niimblue/commit/{appCommit}">
           {appCommit.slice(0, 6)}
         </a>
       {/if}
       {$tr("main.built")}
       {buildDate}
-    </div>
-    <div>
-      <a class="text-secondary" href="https://github.com/MultiMote/niimblue">{$tr("main.code")}</a>
-      <button class="text-secondary btn btn-link p-0" onclick={() => (debugStuffShow = true)}>
-        <MdIcon icon="bug_report" />
-      </button>
-    </div>
-  </div>
+    </span>
+    <a href="https://github.com/MultiMote/niimblue">{$tr("main.code")}</a>
+    <button class="btn footer-btn" title={$tr("debug.title")} aria-label={$tr("debug.title")} onclick={() => (debugStuffShow = true)}>
+      <MdIcon icon="bug_report" />
+    </button>
+  </footer>
 </div>
 
 {#if cloudDialogShow}
@@ -131,6 +119,92 @@
 <PlatformSerialDevicePicker />
 
 <style>
+  .app {
+    display: flex;
+    flex-direction: column;
+    /* the narrow layout always scrolls, so the scrollbar never comes and goes and shifts the page */
+    min-height: calc(100dvh + 1px);
+  }
+
+  @media (min-width: 992px) {
+    .app {
+      height: 100dvh;
+      min-height: 520px;
+    }
+  }
+
+  .app-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 56px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--nb-line);
+  }
+
+  .wordmark {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .app-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .app-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px 16px;
+    padding: 2px 16px;
+    border-top: 1px solid var(--nb-line);
+    font-size: 12px;
+    color: var(--nb-text-3);
+  }
+
+  .app-footer a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .app-footer a:hover {
+    color: var(--nb-text);
+  }
+
+  .language {
+    width: auto;
+    margin-right: auto;
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--nb-text-2);
+    min-height: 28px;
+    font-size: 12px;
+  }
+
+  .footer-btn {
+    min-height: 28px;
+    min-width: 28px;
+    padding: 0;
+    color: var(--nb-text-3);
+  }
+
   .niim {
     color: #ff5349;
   }

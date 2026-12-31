@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { LabelProps } from "$/types";
+  import { DPI_DPMM } from "$/defaults";
   import { tr } from "$/utils/i18n";
   import MdIcon from "$/components/basic/MdIcon.svelte";
   import { browserInfo } from "$/utils/browser.svelte";
@@ -34,6 +35,10 @@
       height: Math.round(preset.height * scaleFactor),
     };
   };
+
+  // built-in presets were saved with their size as title: show those like untitled ones
+  const userTitle = (preset: LabelProps) =>
+    /^[\d.]+x[\d.]+mm( \d+dpi)?$/.test(preset.title ?? "") ? "" : preset.title;
 
   const deleteConfirmed = (e: Event, idx: number) => {
     e.stopPropagation();
@@ -79,59 +84,73 @@
   };
 </script>
 
-<div class="preset-browser border {className}">
-  <div class="preset-list overflow-y-auto d-flex p-2 gap-1 flex-wrap">
+<div class="preset-browser {className}">
+  <div class="preset-list overflow-y-auto d-flex p-2 gap-1 flex-wrap align-content-start">
     {#each presets as item, idx (item)}
-      <div
-        role="button"
-        class="btn p-0 card-wrapper d-flex justify-content-center align-items-center {selectedIndex === idx
-          ? 'border-primary'
-          : ''}"
-        tabindex="0"
-        oncontextmenu={(e) => e.preventDefault()}
-        onkeydown={() => onItemSelected(idx)}
-        onclick={() => onItemSelected(idx)}
-        ontouchstart={(e) => startLongPress(e, idx)}
-        ontouchend={cancelLongPress}
-        ontouchmove={cancelLongPress}
-        ontouchcancel={cancelLongPress}>
-        <div
-          class="card print-start-{item.printDirection} d-flex justify-content-center align-items-center"
-          style="width: {scaleDimensions(item).width}%; height: {scaleDimensions(item).height}%;">
-          {#if !browserInfo.isMobile}
-            <div class="buttons d-flex">
-              <button
-                class="btn text-primary-emphasis"
-                onclick={(e) => exportRequested(e, idx)}
-                title={$tr("params.label.export")}>
-                <MdIcon icon="download" />
-              </button>
-
-              {#if deleteIndex === idx}
-                <button class="remove btn text-danger-emphasis" onclick={(e) => deleteConfirmed(e, idx)}>
-                  <MdIcon icon="delete" />
-                </button>
-                <button class="remove btn text-success" onclick={(e) => deleteRejected(e)}>
-                  <MdIcon icon="close" />
-                </button>
-              {:else}
-                <button class="remove btn text-danger-emphasis" onclick={(e) => deleteRequested(e, idx)}>
-                  <MdIcon icon="delete" />
-                </button>
-              {/if}
-            </div>
-          {/if}
-
-          <span class="label p-1">
-            {#if item.title}
+      <div class="tile" class:selected={selectedIndex === idx} class:confirming={deleteIndex === idx}>
+        <button
+          type="button"
+          class="btn card-wrapper"
+          aria-pressed={selectedIndex === idx}
+          oncontextmenu={(e) => e.preventDefault()}
+          onclick={() => onItemSelected(idx)}
+          ontouchstart={(e) => startLongPress(e, idx)}
+          ontouchend={cancelLongPress}
+          ontouchmove={cancelLongPress}
+          ontouchcancel={cancelLongPress}>
+          <span class="paper-area">
+            <span
+              class="paper print-start-{item.printDirection}"
+              style="width: {scaleDimensions(item).width}%; height: {scaleDimensions(item).height}%;"></span>
+          </span>
+          <span class="name" title={userTitle(item)}>
+            {#if userTitle(item)}
               {item.title}
             {:else}
-              {item.width}x{item.height}{#if item.unit === "mm"}{$tr(
-                  "params.label.mm",
-                )}{:else if item.unit === "px"}{$tr("params.label.px")}{/if}
+              {item.width} × {item.height} {$tr(`params.label.${item.unit}`)}
             {/if}
           </span>
-        </div>
+          {#if item.unit === "mm" && item.dpmm !== DPI_DPMM[203]}
+            <span class="name dpi">{Math.round(item.dpmm * 25.4)} dpi</span>
+          {/if}
+        </button>
+
+        {#if !browserInfo.isMobile}
+          <div class="buttons">
+            <button
+              class="btn"
+              onclick={(e) => exportRequested(e, idx)}
+              title={$tr("params.label.export")}
+              aria-label={$tr("params.label.export")}>
+              <MdIcon icon="download" />
+            </button>
+
+            {#if deleteIndex === idx}
+              <button
+                class="btn btn-danger"
+                onclick={(e) => deleteConfirmed(e, idx)}
+                title={$tr("params.label.delete.confirm")}
+                aria-label={$tr("params.label.delete.confirm")}>
+                <MdIcon icon="delete" />
+              </button>
+              <button
+                class="btn"
+                onclick={(e) => deleteRejected(e)}
+                title={$tr("params.label.delete.cancel")}
+                aria-label={$tr("params.label.delete.cancel")}>
+                <MdIcon icon="close" />
+              </button>
+            {:else}
+              <button
+                class="btn"
+                onclick={(e) => deleteRequested(e, idx)}
+                title={$tr("params.label.delete")}
+                aria-label={$tr("params.label.delete")}>
+                <MdIcon icon="delete" />
+              </button>
+            {/if}
+          </div>
+        {/if}
       </div>
     {/each}
   </div>
@@ -141,7 +160,7 @@
 
       <ModalBackdrop onClicked={closeMenu}/>
 
-      <div class="popup bg-body border rounded shadow">
+      <div class="popup border shadow">
         <button class="btn w-100" onclick={(e) => exportRequested(e, menuIndex)}>
           <MdIcon icon="download" />
           {$tr("params.label.export")}
@@ -167,53 +186,101 @@
 <style>
   .preset-browser {
     max-width: 100%;
-    min-height: 96px;
-    max-height: 200px;
+    min-height: 120px;
+    max-height: 272px;
     position: relative;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: var(--nb-sunken);
+    border: 1px solid var(--nb-line);
+    border-radius: var(--nb-radius-card);
   }
 
   .preset-list {
     width: 100%;
-    height: 100%;
-    max-height: 200px;
+    min-height: 0;
+    max-height: 270px;
+  }
+
+  .tile {
+    position: relative;
+    width: 112px;
   }
 
   .card-wrapper {
+    width: 100%;
+    height: 120px;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0;
+    padding: 8px;
+  }
+
+  .tile.selected .card-wrapper {
+    background: var(--nb-accent-soft);
+    border-color: var(--nb-focus);
+  }
+
+  .paper-area {
     width: 96px;
-    height: 96px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
-  .card {
-    background-color: white;
-    position: relative;
+  .paper {
+    display: block;
+    background: white;
   }
 
-  .card > .buttons {
+  .paper.print-start-left {
+    border-left: 2px solid var(--nb-print);
+  }
+
+  .paper.print-start-top {
+    border-top: 2px solid var(--nb-print);
+  }
+
+  .name {
+    width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--nb-text-2);
+  }
+
+  .name.dpi {
+    color: var(--nb-text-3);
+    line-height: 16px;
+  }
+
+  /* Actions sit over the paper's corner, never over the name. */
+  .buttons {
     position: absolute;
-    top: 0;
-    right: 0;
-    z-index: 2;
+    top: 4px;
+    right: 4px;
+    display: flex;
+    background: var(--nb-raised);
+    border: 1px solid var(--nb-line-strong);
+    border-radius: var(--nb-radius-control);
+    opacity: 0;
+    transition: opacity 0.15s var(--nb-ease);
   }
 
-  .card > .buttons > button {
+  .tile:hover .buttons,
+  .tile:focus-within .buttons,
+  .tile.confirming .buttons {
+    opacity: 1;
+  }
+
+  .buttons .btn {
+    min-width: 28px;
+    min-height: 28px;
     padding: 0;
-    line-height: 100%;
-  }
-
-  .card > .label {
-    background-color: rgba(255, 255, 255, 0.8);
-    color: black;
-    border-radius: 8px;
-    font-size: 0.8rem;
-  }
-
-  .card.print-start-left {
-    border-left: 2px solid #ff4646;
-  }
-
-  .card.print-start-top {
-    border-top: 2px solid #ff4646;
   }
 
   .popup-layer {
@@ -229,6 +296,8 @@
     left: 50%;
     transform: translate(-50%, -50%);
     min-width: 160px;
+    background: var(--nb-raised);
+    border-radius: var(--nb-radius-card);
     padding: 8px;
     display: flex;
     flex-direction: column;

@@ -128,7 +128,6 @@
     "params.saved_labels.load.browser": "लोड करा",
     "params.saved_labels.load.json": "आयात करा",
     "params.saved_labels.make_default": "डीफॉल्ट करा",
-    "params.saved_labels.menu_title": "जतन/लोड करा (ब्राउझर स्टोरेज)",
     "params.saved_labels.save.withcsv": "डायनॅमिक डेटा (CSV) सक्षम आहे, त्यामुळे तो जतन केलेल्या लेबलमध्ये समाविष्ट केला जाईल",
     "params.saved_labels.save.browser.replace": "जतन करा (बदला)",
     "params.saved_labels.save.browser": "जतन करा",

@@ -1,256 +1,353 @@
+<script module lang="ts">
+  import type { LabelProps } from "$/types";
+
+  /** "30 × 12 mm"; pixel sized labels are converted by their resolution */
+  export const sizeText = (label: LabelProps, lang: string): string => {
+    const format = (v: number) =>
+      (label.unit === "mm" ? v : v / label.dpmm).toLocaleString(lang, { maximumFractionDigits: 1 });
+    return `${format(label.width)} × ${format(label.height)} mm`;
+  };
+</script>
+
 <script lang="ts">
-  import type { ExportedLabelTemplate, LabelProps } from "$/types";
+  import { on } from "svelte/events";
+  import type { ExportedLabelTemplate } from "$/types";
   import { tr } from "$/utils/i18n";
   import MdIcon from "$/components/basic/MdIcon.svelte";
-  import { browserInfo } from "$/utils/browser.svelte";
   import { LabelPropsUtils } from "$/utils/label_props_utils";
-  import ModalBackdrop from "$/components/basic/ModalBackdrop.svelte";
 
   interface Props {
-    onItemClicked: (index: number) => void;
-    onItemDelete: (index: number) => void;
-    onItemExport: (index: number) => void;
     labels: ExportedLabelTemplate[];
-    selectedIndex?: number;
-    class?: string;
+    selectedId?: string;
+    lang: string;
+    onSelect: (id: string) => void;
+    onLoad: (id: string) => void;
+    onDelete: (id: string) => void;
+    onExport: (id: string) => void;
   }
 
-  let {
-    class: className = "",
-    onItemClicked,
-    onItemDelete,
-    onItemExport,
-    labels,
-    selectedIndex = -1,
-  }: Props = $props();
+  let { labels, selectedId, lang, onSelect, onLoad, onDelete, onExport }: Props = $props();
 
-  let deleteIndex = $state<number>(-1);
-  let menuIndex = $state<number>(-1);
-  let longPressTimer: ReturnType<typeof setTimeout> | null = null;
+  let deleteId = $state<string>();
+  let list = $state<HTMLUListElement>();
+  let focusAfterDelete: number | undefined;
 
-  const scaleDimensions = (label: LabelProps): { width: number; height: number } => {
+  const ratio = (label: LabelProps) => {
     const { width, height } = LabelPropsUtils.sizeToPx(label);
-    const scaleFactor = Math.min(100 / width, 100 / height);
-
-    return {
-      width: Math.round(width * scaleFactor),
-      height: Math.round(height * scaleFactor),
-    };
+    return width / height;
   };
 
-  const deleteConfirmed = (e: Event, idx: number) => {
-    e.stopPropagation();
-    deleteIndex = -1;
-    menuIndex = -1;
-    onItemDelete(idx);
-  };
+  const date = (timestamp?: number) =>
+    timestamp === undefined
+      ? ""
+      : new Date(timestamp * 1000).toLocaleDateString(lang, { day: "2-digit", month: "2-digit", year: "numeric" });
 
-  const deleteRejected = (e: Event) => {
-    e.stopPropagation();
-    deleteIndex = -1;
-  };
-
-  const deleteRequested = (e: Event, idx: number) => {
-    e.stopPropagation();
-    deleteIndex = idx;
-  };
-
-  const exportRequested = (e: Event, idx: number) => {
-    e.stopPropagation();
-    menuIndex = -1;
-    onItemExport(idx);
-  };
-
-  const startLongPress = (e: TouchEvent, idx: number) => {
-    if (!browserInfo.isMobile) return;
-
-    longPressTimer = setTimeout(() => {
-      menuIndex = idx;
-    }, 500);
-  };
-
-  const cancelLongPress = () => {
-    if (longPressTimer) {
-      clearTimeout(longPressTimer);
-      longPressTimer = null;
+  /** Enter loads, Space selects (native click); no other key does anything */
+  const onTileKey = (e: KeyboardEvent, id: string) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (!e.repeat) {
+        onSelect(id);
+        onLoad(id);
+      }
     }
   };
 
-  const closeMenu = () => {
-    menuIndex = -1;
-    deleteIndex = -1;
+  const focusOnMount = (node: HTMLElement) => node.focus();
+
+  const cancelDelete = (button: Element) => {
+    const actions = button.closest(".actions")!;
+    deleteId = undefined;
+    requestAnimationFrame(() => actions.querySelector<HTMLElement>(".remove")?.focus());
   };
 
-  // the armed delete and the menu are index based, drop them when the list changes
+  /** Escape disarms only. A directly attached listener, so it can stop the dialog from closing */
+  const disarmOnEscape = (node: HTMLElement) => ({
+    destroy: on(node, "keydown", (e) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        cancelDelete(node);
+      }
+    }),
+  });
+
+  const confirmDelete = (id: string, index: number) => {
+    deleteId = undefined;
+    focusAfterDelete = index;
+    onDelete(id);
+  };
+
+  // drop an armed delete when the list changes, and keep keyboard focus in the grid after deleting
   $effect(() => {
-    void labels;
-    closeMenu();
+    const count = labels.length;
+    deleteId = undefined;
+
+    if (focusAfterDelete !== undefined) {
+      list?.querySelectorAll<HTMLElement>(".tile-main")[Math.min(focusAfterDelete, count - 1)]?.focus();
+      focusAfterDelete = undefined;
+    }
   });
 </script>
 
-<div class="labels-browser border {className}">
-  <div class="labels-list overflow-y-auto d-flex p-2 gap-1 flex-wrap">
-    {#each labels as item, idx (item.id ?? item.timestamp)}
-      <div
-        role="button"
-        class="btn p-0 card-wrapper d-flex justify-content-center align-items-center {selectedIndex === idx
-          ? 'border-primary'
-          : ''}"
-        tabindex="0"
-        oncontextmenu={(e) => e.preventDefault()}
-        onkeydown={() => onItemClicked(idx)}
-        onclick={() => onItemClicked(idx)}
-        ontouchstart={(e) => startLongPress(e, idx)}
-        ontouchend={cancelLongPress}
-        ontouchmove={cancelLongPress}
-        ontouchcancel={cancelLongPress}>
-        <div
-          class="card print-start-{item.label.printDirection} d-flex justify-content-center align-items-center"
-          style="width: {scaleDimensions(item.label).width}%; height: {scaleDimensions(item.label).height}%;">
-          {#if !browserInfo.isMobile}
-            <div class="buttons d-flex">
-              <button
-                class="btn text-primary-emphasis"
-                onclick={(e) => exportRequested(e, idx)}
-                title={$tr("params.saved_labels.save.json")}>
-                <MdIcon icon="download" />
-              </button>
+<ul class="grid" bind:this={list}>
+  {#each labels as item, idx (item.id)}
+    {@const id = item.id!}
+    <li class="tile" class:selected={selectedId === id}>
+      <button
+        type="button"
+        class="tile-main"
+        aria-pressed={selectedId === id}
+        onclick={() => onSelect(id)}
+        ondblclick={() => onLoad(id)}
+        onkeydown={(e) => onTileKey(e, id)}>
+        <span class="well">
+          <span
+            class="paper print-start-{item.label.printDirection}"
+            style="aspect-ratio: {ratio(item.label)}; width: min(100%, calc(96px * {ratio(item.label)}));">
+            {#if item.thumbnailBase64}
+              <img src={item.thumbnailBase64} alt="" />
+            {/if}
+          </span>
+        </span>
+        <span class="title" class:untitled={!item.title} title={item.title}>
+          {item.title || $tr("params.saved_labels.untitled")}
+        </span>
+        <span class="meta">
+          <span>{sizeText(item.label, lang)}</span>
+          <span>{date(item.timestamp)}</span>
+        </span>
+      </button>
 
-              {#if deleteIndex === idx}
-                <button class="remove btn text-danger-emphasis" onclick={(e) => deleteConfirmed(e, idx)}>
-                  <MdIcon icon="delete" />
-                </button>
-                <button class="remove btn text-success" onclick={(e) => deleteRejected(e)}>
-                  <MdIcon icon="close" />
-                </button>
-              {:else}
-                <button class="remove btn text-danger-emphasis" onclick={(e) => deleteRequested(e, idx)}>
-                  <MdIcon icon="delete" />
-                </button>
-              {/if}
-            </div>
-          {/if}
-
-          {#if item.thumbnailBase64}
-            <img class="thumbnail" src={item.thumbnailBase64} alt="thumbnail" />
-          {/if}
-
-          {#if item.title}
-            <span class="label p-1">
-              {item.title}
-            </span>
-          {/if}
-        </div>
-      </div>
-    {/each}
-  </div>
-
-  {#if browserInfo.isMobile && menuIndex >= 0}
-    <div class="popup-layer">
-      <ModalBackdrop onClicked={closeMenu}/>
-
-      <div class="popup bg-body border rounded shadow">
-        <button class="btn w-100" onclick={(e) => exportRequested(e, menuIndex)}>
-          <MdIcon icon="download" />
-          {$tr("params.saved_labels.save.json")}
-        </button>
-
-        {#if deleteIndex === menuIndex}
-          <button class="btn w-100 text-danger" onclick={(e) => deleteConfirmed(e, menuIndex)}>
+      <div class="actions" class:armed={deleteId === id}>
+        {#if deleteId === id}
+          <button
+            type="button"
+            class="action confirm"
+            title={$tr("params.label.delete.confirm")}
+            aria-label={$tr("params.label.delete.confirm")}
+            use:disarmOnEscape
+            onclick={() => confirmDelete(id, idx)}>
             <MdIcon icon="delete" />
-            {$tr("params.label.delete.confirm")}
           </button>
-          <button class="btn w-100" onclick={deleteRejected}>
+          <button
+            type="button"
+            class="action"
+            title={$tr("params.label.delete.cancel")}
+            aria-label={$tr("params.label.delete.cancel")}
+            use:focusOnMount
+            use:disarmOnEscape
+            onclick={(e) => cancelDelete(e.currentTarget)}>
             <MdIcon icon="close" />
-            {$tr("params.label.delete.cancel")}
           </button>
         {:else}
-          <button class="btn w-100 text-danger" onclick={(e) => deleteRequested(e, menuIndex)}>
+          <button
+            type="button"
+            class="action"
+            title={$tr("params.saved_labels.save.json")}
+            aria-label={$tr("params.saved_labels.save.json")}
+            onclick={() => onExport(id)}>
+            <MdIcon icon="download" />
+          </button>
+          <button
+            type="button"
+            class="action remove"
+            title={$tr("params.label.delete")}
+            aria-label={$tr("params.label.delete")}
+            onclick={() => (deleteId = id)}>
             <MdIcon icon="delete" />
-            {$tr("params.label.delete")}
           </button>
         {/if}
       </div>
-    </div>
-  {/if}
-</div>
+    </li>
+  {/each}
+</ul>
 
 <style>
-  .labels-browser {
-    max-width: 100%;
-    min-height: 96px;
-    max-height: 200px;
+  .grid {
+    --action: 32px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+    align-content: start;
+    gap: 12px;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+  }
+
+  .tile {
     position: relative;
+    min-width: 0;
+    background: var(--nb-card, #19191b);
+    border: 1px solid var(--nb-line, rgba(237, 237, 237, 0.08));
+    border-radius: var(--nb-radius-card, 12px);
+    transition:
+      background-color 150ms,
+      border-color 150ms;
+  }
+
+  .tile:hover {
+    background: var(--nb-raised, #232325);
+    border-color: var(--nb-line-strong, rgba(237, 237, 237, 0.16));
+  }
+
+  .tile.selected {
+    border-color: var(--nb-accent, #0b6fe0);
+    box-shadow: 0 0 0 2px var(--nb-accent, #0b6fe0);
+  }
+
+  button {
+    border: 0;
+    background: none;
+    color: inherit;
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--nb-text, #ededed);
+    outline-offset: -2px;
+  }
+
+  .tile-main {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 8px;
+    text-align: left;
+    border-radius: inherit;
+  }
+
+  .well {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 120px;
+    padding: 12px;
+    background: var(--nb-sunken, #0f0f10);
+    border-radius: var(--nb-radius-control, 8px);
     overflow: hidden;
   }
 
-  .labels-list {
+  .paper {
+    display: block;
+    max-height: 96px;
+    background: #fff;
+    border-radius: 2px;
+  }
+
+  /* shadows, not borders: the print edge must not shrink or cover the label */
+  .paper.print-start-left {
+    box-shadow: -3px 0 0 var(--nb-print, #ff4646);
+  }
+
+  .paper.print-start-top {
+    box-shadow: 0 -3px 0 var(--nb-print, #ff4646);
+  }
+
+  img {
+    display: block;
     width: 100%;
     height: 100%;
-    max-height: 200px;
+    object-fit: contain;
   }
 
-  .card-wrapper {
-    width: 96px;
-    height: 96px;
+  .title {
+    display: block;
+    height: var(--action);
+    margin-top: 4px;
+    padding: 0 4px;
+    line-height: var(--action);
+    font-weight: 500;
+    font-size: 0.875rem;
+    color: var(--nb-text, #ededed);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .card {
-    background-color: white;
-    position: relative;
+  .title.untitled {
+    font-weight: 400;
+    color: var(--nb-text-3, #85858b);
   }
 
-  .card > .buttons {
-    position: absolute;
-    top: 0;
-    right: 0;
-    z-index: 2;
-  }
-
-  .card > .buttons > button {
-    padding: 0;
-    line-height: 100%;
-  }
-
-  .card > .label {
-    background-color: rgba(255, 255, 255, 0.8);
-    color: black;
-    border-radius: 8px;
-    z-index: 1;
-    font-size: 0.8rem;
-  }
-
-  .card.print-start-left {
-    border-left: 2px solid #ff4646;
-  }
-
-  .card.print-start-top {
-    border-top: 2px solid #ff4646;
-  }
-
-  .card .thumbnail {
-    width: 100%;
-    height: 100%;
-    position: absolute;
-  }
-
-  .popup-layer {
-    position: absolute;
-    inset: 0;
-    z-index: 10;
-    pointer-events: none;
-  }
-
-  .popup {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    min-width: 160px;
-    padding: 8px;
+  .meta {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
-    pointer-events: auto;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 4px;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--nb-text-2, #a1a1a6);
+    white-space: nowrap;
+  }
+
+  /* the actions sit in the title row, below the well: they never cover the label */
+  .actions {
+    position: absolute;
+    top: 133px;
+    right: 8px;
+    display: flex;
+    opacity: 0;
+    transition: opacity 150ms;
+  }
+
+  .tile:hover .actions,
+  .tile:focus-within .actions,
+  .actions.armed {
+    opacity: 1;
+  }
+
+  .tile:hover .title,
+  .tile:focus-within .title {
+    padding-right: calc(var(--action) * 2 + 4px);
+  }
+
+  .action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--action);
+    height: var(--action);
+    padding: 0;
+    font-size: 12px; /* MdIcon is 1.5em = 18px */
+    color: var(--nb-text-2, #a1a1a6);
+    border-radius: var(--nb-radius-control, 8px);
+  }
+
+  .action:hover {
+    color: var(--nb-text, #ededed);
+    background: var(--nb-raised-hover, #2c2c2f);
+  }
+
+  .action.remove:hover {
+    color: var(--nb-danger, #e5484d);
+  }
+
+  .action.confirm,
+  .action.confirm:hover {
+    color: #fff;
+    background: var(--nb-danger, #e5484d);
+  }
+
+  @media (hover: none), (pointer: coarse) {
+    .grid {
+      --action: 40px;
+    }
+
+    .actions {
+      opacity: 1;
+    }
+
+    .tile .title {
+      padding-right: calc(var(--action) * 2 + 4px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tile,
+    .actions {
+      transition: none;
+    }
   }
 </style>

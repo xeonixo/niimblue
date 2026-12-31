@@ -85,7 +85,6 @@
     "params.saved_labels.load.browser": "Carregar",
     "params.saved_labels.load.json": "Importar",
     "params.saved_labels.make_default": "Definir como padrão",
-    "params.saved_labels.menu_title": "Salvar/carregar (armazenamento do navegador)",
     "params.saved_labels.save.browser.replace": "Salvar (substituir)",
     "params.saved_labels.save.browser": "Salvar",
     "params.saved_labels.save.json": "Exportar",

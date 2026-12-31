@@ -84,7 +84,6 @@
     "params.saved_labels.load.browser": "تحميل",
     "params.saved_labels.load.json": "استيراد",
     "params.saved_labels.make_default": "تعيين كافتراضي",
-    "params.saved_labels.menu_title": "حفظ/تحميل (تخزين المتصفح)",
     "params.saved_labels.save.browser.replace": "حفظ (استبدال)",
     "params.saved_labels.save.browser": "حفظ",
     "params.saved_labels.save.json": "تصدير",

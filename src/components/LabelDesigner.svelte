@@ -58,6 +58,9 @@
   type DialogName = "none" | "preview" | "label_props" | "saved_labels" | "csv_props" | "icon_picker" | "object_picker";
 
   let htmlCanvas: HTMLCanvasElement;
+  let stage: HTMLDivElement;
+  let fittedZoom = 1;
+  let stageObserver: ResizeObserver | undefined;
   let currentDialog = $state<DialogName>("none");
 
   let fabricCanvas = $state<CustomCanvas>();
@@ -73,6 +76,7 @@
   let hasUnsavedChanges = $state<boolean>(false);
 
   const undo = new UndoRedo();
+  const pxSize = $derived(LabelPropsUtils.sizeToPx(labelProps));
 
   const discardSelection = () => {
     fabricCanvas!.discardActiveObject();
@@ -118,7 +122,40 @@
     editRevision++;
   };
 
+  /** CSS-only zoom: print output, templates and thumbnails keep the label's own pixels */
+  const fitZoom = () => {
+    const { width, height } = fabricCanvas!;
+    // the narrow layout's stage grows with its content, so only its minimum height is usable
+    const stageHeight = window.matchMedia("(min-width: 992px)").matches ? stage.clientHeight : 320;
+    const roomy = Math.min((0.6 * stage.clientWidth) / width, (0.6 * stageHeight) / height);
+    // 96: stage padding and the size caption
+    const fitting = Math.min(1, (stage.clientWidth - 34) / width, (stageHeight - 96) / height);
+    // whole factors draw every printer dot the same size: take one if it is close to 60 %
+    const whole = Math.abs(Math.round(roomy) - roomy) <= 0.15 * roomy ? Math.round(roomy) : roomy;
+    fabricCanvas!.virtualZoom(roomy >= 1 ? Math.min(whole, 3) : fitting);
+    fittedZoom = fabricCanvas!.getVirtualZoom();
+  };
+
+  const toggleZoom = () => {
+    if (fabricCanvas!.getVirtualZoom() === fittedZoom && fittedZoom !== 1) {
+      fabricCanvas!.resetVirtualZoom();
+    } else {
+      fitZoom();
+    }
+  };
+
+  /** Canvas shortcuts must not reach the label hidden behind a dialog */
+  const isDialogOpen = (e: Event) =>
+    // the target check covers a dialog that already closed itself on this very Escape
+    document.body.classList.contains("modal-open") ||
+    !!document.querySelector(".modal.show") ||
+    (e.target instanceof Element && !!e.target.closest(".modal"));
+
   const onKeyDown = (e: KeyboardEvent) => {
+    if (isDialogOpen(e)) {
+      return;
+    }
+
     const key: string = e.key.toLowerCase();
     // windows and linux users are used to ctrl, mac users use cmd
     const cmdOrCtrl = e.metaKey || e.ctrlKey;
@@ -178,8 +215,14 @@
   const onUpdateLabelProps = (newProps: LabelProps) => {
     labelProps = newProps;
     hasUnsavedChanges = true;
-    fabricCanvas!.setDimensions(LabelPropsUtils.sizeToPx(labelProps));
-    fabricCanvas!.virtualZoom(fabricCanvas!.getVirtualZoom());
+    const size = LabelPropsUtils.sizeToPx(labelProps);
+    const resized = size.width !== fabricCanvas!.width || size.height !== fabricCanvas!.height;
+    fabricCanvas!.setDimensions(size);
+    if (resized) {
+      fitZoom();
+    } else {
+      fabricCanvas!.virtualZoom(fabricCanvas!.getVirtualZoom());
+    }
     try {
       LocalStoragePersistence.saveLastLabelProps(labelProps);
       undo.push(fabricCanvas!, labelProps);
@@ -202,6 +245,7 @@
 
   const onLoadRequested = (label: ExportedLabelTemplate) => {
     loadLabelData(label).then(() => {
+      fitZoom();
       undo.push(fabricCanvas!, labelProps);
       hasUnsavedChanges = false;
     });
@@ -294,7 +338,7 @@
   };
 
   const onPaste = async (event: ClipboardEvent) => {
-    if (LabelDesignerUtils.isAnyInputFocused(fabricCanvas!)) {
+    if (isDialogOpen(event) || LabelDesignerUtils.isAnyInputFocused(fabricCanvas!)) {
       return;
     }
 
@@ -396,7 +440,6 @@
       Toasts.zodErrors(e, "Label parameters load error:");
     }
 
-    const pxSize = LabelPropsUtils.sizeToPx(labelProps);
     fabricCanvas = new CustomCanvas(htmlCanvas, {
       width: pxSize.width,
       height: pxSize.height,
@@ -408,6 +451,15 @@
     fabricCanvas.setGridEnabled(!!$appConfig.gridEnabled);
 
     await loadDefaultLabel();
+
+    fitZoom();
+    // follow the window, but leave a zoom chosen by hand alone
+    stageObserver = new ResizeObserver(() => {
+      if (fabricCanvas!.getVirtualZoom() === fittedZoom) {
+        fitZoom();
+      }
+    });
+    stageObserver.observe(stage);
 
     window.addEventListener("hashchange", loadLabelFromUrl);
     window.addEventListener("beforeunload", warnBeforeUnload);
@@ -542,6 +594,7 @@
   );
 
   onDestroy(() => {
+    stageObserver?.disconnect();
     fabricCanvas!.dispose();
     window.removeEventListener("hashchange", loadLabelFromUrl);
     window.removeEventListener("beforeunload", warnBeforeUnload);
@@ -571,113 +624,146 @@
 <svelte:window bind:innerWidth={windowWidth} onkeydown={onKeyDown} onpaste={onPaste} />
 
 <div class="image-editor">
-  <div class="row mb-3">
-    <div class="col d-flex justify-content-center">
+  <div class="toolbar" role="toolbar" aria-label={$tr("editor.toolbar")}>
+    <div class="group">
+      <button class="btn btn-secondary" onclick={() => (currentDialog = "saved_labels")}>
+        <MdIcon icon="sd_storage" />
+        {$tr("editor.library")}
+      </button>
+      <button
+        class="btn"
+        onclick={() => (currentDialog = "label_props")}
+        title={$tr("params.label.menu_title")}
+        aria-label={$tr("params.label.menu_title")}>
+        <MdIcon icon="settings" />
+        <span class="d-none d-xl-inline">{$tr("editor.label")}</span>
+      </button>
+    </div>
+
+    <div class="group">
+      <button
+        class="btn"
+        disabled={undoState.undoDisabled}
+        onclick={() => undo.undo()}
+        title={$tr("editor.undo")}
+        aria-label={$tr("editor.undo")}>
+        <MdIcon icon="undo" />
+      </button>
+      <button
+        class="btn"
+        disabled={undoState.redoDisabled}
+        onclick={() => undo.redo()}
+        title={$tr("editor.redo")}
+        aria-label={$tr("editor.redo")}>
+        <MdIcon icon="redo" />
+      </button>
+      <button
+        class="btn"
+        onclick={clearCanvas}
+        title={$tr("editor.clear")}
+        aria-label={$tr("editor.clear")}>
+        <MdIcon icon="cancel_presentation" />
+      </button>
+    </div>
+
+    <div class="group">
+      <button
+        class="btn"
+        onclick={() => (currentDialog = "object_picker")}
+        title={$tr("editor.objectpicker.title")}
+        aria-label={$tr("editor.objectpicker.title")}>
+        <MdIcon icon="format_shapes" />
+        <MdIcon icon="add" class="d-xl-none" />
+        <span class="d-none d-xl-inline">{$tr("editor.insert.object")}</span>
+      </button>
+      <button
+        class="btn"
+        onclick={() => (currentDialog = "icon_picker")}
+        title={$tr("editor.iconpicker.title")}
+        aria-label={$tr("editor.iconpicker.title")}>
+        <MdIcon icon="emoji_emotions" />
+        <MdIcon icon="add" class="d-xl-none" />
+        <span class="d-none d-xl-inline">{$tr("editor.insert.icon")}</span>
+      </button>
+      <button
+        class="btn"
+        class:active={csvEnabled}
+        onclick={() => (currentDialog = "csv_props")}
+        title={$tr("params.csv.title")}
+        aria-label={$tr("params.csv.title")}>
+        <MdIcon icon="dataset" />
+      </button>
+    </div>
+
+    <div class="group">
+      <button
+        class="btn"
+        class:active={$appConfig.gridEnabled}
+        aria-pressed={!!$appConfig.gridEnabled}
+        onclick={toggleGrid}
+        title={$tr("editor.grid")}
+        aria-label={$tr("editor.grid")}>
+        <MdIcon icon="grid_on" />
+      </button>
+      <button
+        class="btn zoom"
+        onclick={toggleZoom}
+        title={$tr("editor.zoom.fit")}
+        aria-label="{$tr('editor.zoom.fit')} ({zoomText})">
+        {zoomText}
+      </button>
+    </div>
+
+    <div class="group actions">
+      <button class="btn" onclick={openPreview}>
+        <MdIcon icon="visibility" />
+        {$tr("editor.preview")}
+      </button>
+      <button
+        class="btn btn-primary"
+        title={$tr("editor.print.title")}
+        onclick={openPreviewAndPrint}
+        disabled={$connectionState !== "connected"}>
+        <MdIcon icon="print" />
+        {$tr("editor.print")}
+      </button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <div class="stage" bind:this={stage}>
       <div class="canvas-wrapper print-start-{labelProps.printDirection}">
         <canvas bind:this={htmlCanvas}></canvas>
       </div>
+      <button class="btn caption" title={$tr("params.label.menu_title")} onclick={() => (currentDialog = "label_props")}>
+        <span class="size">{labelProps.width} × {labelProps.height} {$tr(`params.label.${labelProps.unit}`)}</span>
+        {#if labelProps.unit !== "px"}
+          <span class="px">{pxSize.width} × {pxSize.height} {$tr("params.label.px")}</span>
+        {/if}
+      </button>
     </div>
-  </div>
 
-  <div class="row mb-1">
-    <div class="col d-flex justify-content-center">
-      <div class="toolbar d-flex flex-wrap gap-1 justify-content-center align-items-center">
-        <button class="btn btn-sm btn-secondary" onclick={() => (currentDialog = "label_props")}>
-          <MdIcon icon="settings" />
-        </button>
+    <aside class="inspector" aria-label={$tr("editor.inspector")}>
+      {#if selectedCount > 0}
+        <div class="selection-actions">
+          <button class="btn btn-secondary" onclick={cloneSelected} title={$tr("editor.clone")}>
+            <MdIcon icon="content_copy" />
+            {$tr("editor.clone")}
+          </button>
+          <button class="btn btn-secondary delete" onclick={deleteSelected} title={$tr("editor.delete")}>
+            <MdIcon icon="delete" />
+            {$tr("editor.delete")}
+          </button>
+        </div>
+      {/if}
 
-        <button class="btn btn-sm btn-secondary" onclick={clearCanvas} title={$tr("editor.clear")}>
-          <MdIcon icon="cancel_presentation" />
-        </button>
-
-        <button class="btn btn-sm btn-secondary" onclick={() => (currentDialog = "saved_labels")}>
-          <MdIcon icon="sd_storage" />
-        </button>
-
-        <button
-          class="btn btn-sm btn-secondary"
-          disabled={undoState.undoDisabled}
-          onclick={() => undo.undo()}
-          title={$tr("editor.undo")}>
-          <MdIcon icon="undo" />
-        </button>
-
-        <button
-          class="btn btn-sm btn-secondary"
-          disabled={undoState.redoDisabled}
-          onclick={() => undo.redo()}
-          title={$tr("editor.redo")}>
-          <MdIcon icon="redo" />
-        </button>
-
-        <button
-          class="btn btn-sm {$appConfig.gridEnabled ? 'btn-primary' : 'btn-secondary'}"
-          onclick={toggleGrid}
-          title={$tr("editor.grid")}>
-          <MdIcon icon="grid_on" />
-        </button>
-
-        <button class="btn btn-sm btn-secondary" onclick={() => fabricCanvas?.resetVirtualZoom()} title="Reset zoom">
-          {zoomText}
-        </button>
-
-        <button
-          class="btn btn-sm btn-{csvEnabled ? 'warning' : 'secondary'}"
-          title={$tr("params.csv.title")}
-          onclick={() => (currentDialog = "csv_props")}>
-          <MdIcon icon="dataset" />
-        </button>
-
-        <button
-          class="btn btn-sm btn-secondary"
-          title={$tr("editor.iconpicker.title")}
-          onclick={() => (currentDialog = "icon_picker")}>
-          <MdIcon icon="emoji_emotions" />
-          <MdIcon icon="add" />
-        </button>
-
-        <button
-          class="btn btn-sm btn-secondary"
-          title={$tr("editor.objectpicker.title")}
-          onclick={() => (currentDialog = "object_picker")}>
-          <MdIcon icon="format_shapes" />
-          <MdIcon icon="add" />
-        </button>
-
-        <button class="btn btn-sm btn-primary ms-1" onclick={openPreview}>
-          <MdIcon icon="visibility" />
-          {$tr("editor.preview")}
-        </button>
-        <button
-          title="Print with default or saved parameters"
-          class="btn btn-sm btn-primary ms-1"
-          onclick={openPreviewAndPrint}
-          disabled={$connectionState !== "connected"}><MdIcon icon="print" /> {$tr("editor.print")}</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="row mb-1">
-    <div class="col d-flex justify-content-center">
-      <div class="toolbar d-flex flex-wrap gap-1 justify-content-center align-items-center">
+      <div class="inspector-controls">
         <PdfControls
           canvas={fabricCanvas}
           {selectedObject}
           {selectedCount}
           {editRevision}
           valueUpdated={onPdfPageChanged} />
-
-        {#if selectedCount > 0}
-          <button class="btn btn-sm btn-danger me-1" onclick={deleteSelected} title={$tr("editor.delete")}>
-            <MdIcon icon="delete" />
-          </button>
-        {/if}
-
-        {#if selectedCount > 0}
-          <button class="btn btn-sm btn-secondary me-1" onclick={cloneSelected} title={$tr("editor.clone")}>
-            <MdIcon icon="content_copy" />
-          </button>
-        {/if}
 
         {#if selectedObject && selectedCount === 1}
           <GenericObjectParamsControls {selectedObject} {editRevision} valueUpdated={controlValueUpdated} />
@@ -707,11 +793,15 @@
           <BarcodeParamsPanel selectedBarcode={selectedObject} {editRevision} valueUpdated={controlValueUpdated} />
         {/if}
 
-        {#if selectedObject instanceof fabric.IText || selectedObject instanceof QRCode || selectedObject instanceof DataMatrix || selectedObject instanceof Barcode}
+        {#if selectedObject instanceof QRCode || selectedObject instanceof DataMatrix || selectedObject instanceof Barcode}
           <VariableInsertControl {selectedObject} valueUpdated={controlValueUpdated} />
         {/if}
       </div>
-    </div>
+
+      {#if selectedCount === 0}
+        <p class="hint">{$tr("editor.inspector.hint")}</p>
+      {/if}
+    </aside>
   </div>
 
   {#if currentDialog === "preview"}
@@ -757,21 +847,202 @@
 </div>
 
 <style>
+  .image-editor {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 0;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--nb-line);
+  }
+
+  .group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 8px;
+    border-left: 1px solid var(--nb-line-strong);
+  }
+
+  .group:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .group.actions {
+    margin-left: auto;
+    padding-right: 0;
+    gap: 8px;
+    border-left: 0;
+  }
+
+  /* wrapped rows would start with a stray divider */
+  @media (max-width: 767.98px) {
+    .toolbar {
+      gap: 8px;
+    }
+
+    .group,
+    .group.actions {
+      padding: 0;
+      border-left: 0;
+    }
+  }
+
+  .zoom {
+    min-width: 56px;
+  }
+
+  .workspace {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .stage {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-width: 0;
+    min-height: 320px;
+    padding: 32px 16px 16px;
+    background: var(--nb-sunken);
+  }
+
   .canvas-wrapper {
-    border: 1px solid rgba(0, 0, 0, 0.4);
-    background-color: rgba(60, 55, 63, 0.5);
+    flex: 0 1 auto;
+    min-height: 0;
     max-width: 100%;
-    max-height: 70vh;
+    max-height: 60vh;
     overflow: auto;
+    /* follows the label's alpha, so round labels cast round shadows */
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)) drop-shadow(0 12px 24px rgba(0, 0, 0, 0.45));
   }
+
   .canvas-wrapper.print-start-left {
-    border-left: 2px solid #ff4646;
+    border-left: 2px solid var(--nb-print);
   }
+
   .canvas-wrapper.print-start-top {
-    border-top: 2px solid #ff4646;
+    border-top: 2px solid var(--nb-print);
   }
+
   .canvas-wrapper canvas {
     image-rendering: pixelated;
     display: block;
+  }
+
+  .caption {
+    flex: 0 0 auto;
+    gap: 12px;
+  }
+
+  .caption .px {
+    color: var(--nb-text-3);
+    font-weight: 400;
+  }
+
+  .inspector {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    background: var(--nb-card);
+    border-top: 1px solid var(--nb-line);
+    min-width: 0;
+  }
+
+  @media (min-width: 992px) {
+    .workspace {
+      flex-direction: row;
+    }
+
+    .stage {
+      flex: 1;
+      min-height: 0;
+    }
+
+    .canvas-wrapper {
+      max-height: 100%;
+    }
+
+    .inspector {
+      flex: 0 0 304px;
+      overflow-y: auto;
+      border-top: 0;
+      border-left: 1px solid var(--nb-line);
+    }
+  }
+
+  .selection-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--nb-line);
+  }
+
+  /* no rule above nothing (multi-selection) */
+  .selection-actions:has(+ .inspector-controls:not(:has(*))) {
+    border-bottom: 0;
+  }
+
+  .delete {
+    --bs-btn-color: var(--nb-text-2);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #c4343a;
+    --bs-btn-hover-border-color: #c4343a;
+    margin-left: auto;
+  }
+
+  .inspector-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .inspector-controls:not(:has(*)) {
+    display: none;
+  }
+
+  /* Two compact fields per row; wide ones take the whole row. */
+  .inspector-controls :global(> .input-group) {
+    width: calc(50% - 4px);
+  }
+
+  .inspector-controls :global(> .input-group:has(.form-select)),
+  .inspector-controls :global(> .input-group.font-size),
+  .inspector-controls :global(> .input-group.font-family-picker),
+  .inspector-controls :global(> textarea) {
+    width: 100%;
+  }
+
+  .inspector-controls :global(> textarea) {
+    height: 96px;
+  }
+
+  .inspector-controls :global(.input-group > .form-control) {
+    width: 1%;
+    min-width: 0;
+  }
+
+  .hint {
+    margin: 0;
+    color: var(--nb-text-3);
   }
 </style>

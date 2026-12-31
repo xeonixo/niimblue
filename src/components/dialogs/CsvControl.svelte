@@ -45,7 +45,7 @@
   <div class="placeholders pt-1">
     {$tr("params.csv.placeholders")}
     {#each placeholders as p (p)}
-      <button class="btn btn-sm btn-outline-info px-1 py-0" onclick={() => onPlaceholderPicked(p)}>{`{${p}}`} </button>
+      <button class="btn btn-sm btn-outline-secondary" onclick={() => onPlaceholderPicked(p)}>{`{${p}}`} </button>
     {/each}
   </div>
 </AppModal>

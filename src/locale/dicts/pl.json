@@ -75,7 +75,6 @@
     "params.saved_labels.load.browser": "Wczytaj",
     "params.saved_labels.load.json": "Importuj",
     "params.saved_labels.make_default": "Ustaw jako domyślne",
-    "params.saved_labels.menu_title": "Zapis/odczyt (pamięć przeglądarki)",
     "params.saved_labels.save.browser.replace": "Zapisz (zastąp)",
     "params.saved_labels.save.browser": "Zapisz",
     "params.saved_labels.save.json": "Eksportuj",

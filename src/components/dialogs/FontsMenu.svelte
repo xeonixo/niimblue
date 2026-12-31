@@ -51,7 +51,9 @@
 </script>
 
 <button
-  class="btn btn-outline-secondary"
+  class="btn btn-secondary"
+  title={$tr("fonts.title")}
+  aria-label={$tr("fonts.title")}
   onclick={() => {
     show = true;
   }}>

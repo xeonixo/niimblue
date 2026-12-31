@@ -45,6 +45,25 @@ export class CustomCanvas extends fabric.Canvas {
     super(el, options);
     this.setupZoomAndPan();
     this.preserveObjectStacking = true;
+    this.on("selection:created", () => this.scaleControls());
+    this.on("selection:updated", () => this.scaleControls());
+  }
+
+  /** Handles are drawn in label pixels and CSS-zoomed with them: keep their on-screen size */
+  private scaleControls() {
+    const active = this.getActiveObject();
+    if (!active) return;
+    const zoom = this.virtualZoomRatio;
+    active.set({
+      cornerSize: Math.max(4, Math.round(13 / zoom)),
+      touchCornerSize: 24 / zoom,
+      // --nb-accent, solid: fabric's pale default disappears on white paper
+      borderColor: "#0b6fe0",
+      cornerColor: "#0b6fe0",
+      transparentCorners: false,
+    });
+    active.setCoords();
+    this.requestRenderAll();
   }
 
   private setupZoomAndPan() {
@@ -160,6 +179,7 @@ export class CustomCanvas extends fabric.Canvas {
       },
       { cssOnly: true },
     );
+    this.scaleControls();
     if (this.onZoomChange) {
       this.onZoomChange(this.virtualZoomRatio);
     }

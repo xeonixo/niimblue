@@ -68,8 +68,12 @@
     {value}
     oninput={(e) => valueUpdated(e.currentTarget.value)} />
 
-  <!-- svelte-ignore a11y_consider_explicit_label -->
-  <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"></button>
+  <button
+    class="btn btn-secondary dropdown-toggle"
+    type="button"
+    data-bs-toggle="dropdown"
+    title={$tr("params.text.font_family")}
+    aria-label={$tr("params.text.font_family")}></button>
 
   <div class="dropdown-menu">
     <div class="px-3 py-1">
@@ -111,20 +115,12 @@
 </div>
 
 <style>
-  .font-family-picker {
-    width: unset;
-  }
-
-  .font-family-input {
-    width: 14em;
-  }
-
   .dropdown-menu {
     max-height: 240px;
     overflow-y: auto;
   }
 
   .load-system-fonts {
-    color: var(--bs-primary);
+    color: var(--bs-link-color);
   }
 </style>

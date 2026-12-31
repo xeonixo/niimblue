@@ -14,6 +14,8 @@
 
 <input type="hidden" value={editRevision}>
 
+<h2 class="nb-heading">{$tr("editor.objectpicker.datamatrix")}</h2>
+
 <div class="input-group input-group-sm flex-nowrap">
   <span class="input-group-text" title={$tr("params.datamatrix.encoding")}>
     <MdIcon icon="code" />
@@ -32,7 +34,7 @@
 </div>
 
 <button
-  class="btn btn-sm {selectedDataMatrix.rectangular ? 'btn-secondary' : ''}"
+  class="btn btn-sm btn-secondary" class:active={selectedDataMatrix.rectangular} aria-pressed={selectedDataMatrix.rectangular}
   title={$tr("params.datamatrix.rectangular")}
   onclick={() => {
     selectedDataMatrix?.set("rectangular", !selectedDataMatrix.rectangular);
@@ -43,7 +45,7 @@
 </button>
 
 <button
-  class="btn btn-sm {selectedDataMatrix.eci ? 'btn-secondary' : ''}"
+  class="btn btn-sm btn-secondary" class:active={selectedDataMatrix.eci} aria-pressed={selectedDataMatrix.eci}
   title={$tr("params.datamatrix.eci")}
   disabled={selectedDataMatrix.gs1}
   onclick={() => {
@@ -54,7 +56,7 @@
 </button>
 
 <button
-  class="btn btn-sm {selectedDataMatrix.gs1 ? 'btn-secondary' : ''}"
+  class="btn btn-sm btn-secondary" class:active={selectedDataMatrix.gs1} aria-pressed={selectedDataMatrix.gs1}
   title={$tr("params.datamatrix.gs1")}
   onclick={() => {
     selectedDataMatrix?.set("gs1", !selectedDataMatrix.gs1);
@@ -70,13 +72,3 @@
     selectedDataMatrix?.set("text", e.currentTarget.value);
     valueUpdated();
   }}></textarea>
-
-<style>
-  .input-group {
-    width: fit-content;
-  }
-
-  .datamatrix-content {
-    height: 100px;
-  }
-</style>

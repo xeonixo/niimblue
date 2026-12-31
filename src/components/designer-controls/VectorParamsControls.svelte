@@ -38,6 +38,10 @@
 
 <input type="hidden" value={editRevision}>
 
+{#if selectedObject instanceof fabric.Rect || selectedObject instanceof fabric.Circle || selectedObject instanceof fabric.Line || selectedObject instanceof fabric.Polyline}
+  <h2 class="nb-heading">{$tr("editor.inspector.shape")}</h2>
+{/if}
+
 {#if selectedObject instanceof fabric.Rect}
   <div class="input-group flex-nowrap input-group-sm">
     <span class="input-group-text" title={$tr("params.vector.round_radius")}>
@@ -100,12 +104,3 @@
     </select>
   </div>
 {/if}
-
-<style>
-  .input-group {
-    width: 7em;
-  }
-  .input-group.fill {
-    width: 12em;
-  }
-</style>

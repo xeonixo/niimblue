@@ -3,6 +3,7 @@
   import { tr } from "$/utils/i18n";
   import MdIcon from "$/components/basic/MdIcon.svelte";
   import FontFamilyPicker from "$/components/designer-controls/FontFamilyPicker.svelte";
+  import VariableInsertControl from "$/components/designer-controls/VariableInsertControl.svelte";
   import { TextboxExt } from "$/fabric-object/textbox-ext";
   import { appPrompt } from "$/stores/prompt";
 
@@ -127,20 +128,23 @@
 <!-- Fix component not updating when selectedText changes. I didn't find a better way to do this. -->
 <input type="hidden" value={editRevision}>
 
+<h2 class="nb-heading">{$tr("editor.objectpicker.text")}</h2>
+
+<div class="nb-row">
 <button
   title={$tr("params.text.align.left")}
-  class="btn btn-sm {selectedText.textAlign === 'left' ? 'btn-secondary' : ''}"
+  class="btn btn-sm btn-secondary" class:active={selectedText.textAlign === 'left'} aria-pressed={selectedText.textAlign === 'left'}
   onclick={() => setXAlign("left")}><MdIcon icon="format_align_left" /></button>
 <button
   title={$tr("params.text.align.center")}
-  class="btn btn-sm {selectedText.textAlign === 'center' ? 'btn-secondary' : ''}"
+  class="btn btn-sm btn-secondary" class:active={selectedText.textAlign === 'center'} aria-pressed={selectedText.textAlign === 'center'}
   onclick={() => setXAlign("center")}><MdIcon icon="format_align_center" /></button>
 <button
   title={$tr("params.text.align.right")}
-  class="btn btn-sm {selectedText.textAlign === 'right' ? 'btn-secondary' : ''}"
+  class="btn btn-sm btn-secondary" class:active={selectedText.textAlign === 'right'} aria-pressed={selectedText.textAlign === 'right'}
   onclick={() => setXAlign("right")}><MdIcon icon="format_align_right" /></button>
 <div class="dropdown">
-  <button class="btn btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" title={$tr("params.text.vorigin")}>
+  <button class="btn btn-sm btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" title={$tr("params.text.vorigin")}>
     {#if selectedText.originY === "top"}
       <MdIcon icon="vertical_align_top" />
     {:else if selectedText.originY === "center"}
@@ -151,48 +155,50 @@
   </button>
   <div class="dropdown-menu p-2">
     <button
-      class="btn btn-sm {selectedText.originY === 'top' ? 'btn-secondary' : ''}"
+      class="btn btn-sm" class:active={selectedText.originY === 'top'} aria-pressed={selectedText.originY === 'top'}
       onclick={() => setYAlign("top")}
       title={$tr("params.text.vorigin.top")}>
       <MdIcon icon="vertical_align_top" />
     </button>
     <button
-      class="btn btn-sm {selectedText.originY === 'center' ? 'btn-secondary' : ''}"
+      class="btn btn-sm" class:active={selectedText.originY === 'center'} aria-pressed={selectedText.originY === 'center'}
       onclick={() => setYAlign("center")}
       title={$tr("params.text.vorigin.center")}>
       <MdIcon icon="vertical_align_center" />
     </button>
     <button
-      class="btn btn-sm {selectedText.originY === 'bottom' ? 'btn-secondary' : ''}"
+      class="btn btn-sm" class:active={selectedText.originY === 'bottom'} aria-pressed={selectedText.originY === 'bottom'}
       onclick={() => setYAlign("bottom")}
       title={$tr("params.text.vorigin.bottom")}>
       <MdIcon icon="vertical_align_bottom" />
     </button>
   </div>
 </div>
+</div>
 
+<div class="nb-row">
 <button
-  class="btn btn-sm {selectedText.fontWeight === 'bold' ? 'btn-secondary' : ''}"
+  class="btn btn-sm btn-secondary" class:active={selectedText.fontWeight === 'bold'} aria-pressed={selectedText.fontWeight === 'bold'}
   title={$tr("params.text.bold")}
   onclick={toggleBold}>
   <MdIcon icon="format_bold" />
 </button>
 
 <button
-  class="btn btn-sm {selectedText.fontStyle === 'italic' ? 'btn-secondary' : ''}"
+  class="btn btn-sm btn-secondary" class:active={selectedText.fontStyle === 'italic'} aria-pressed={selectedText.fontStyle === 'italic'}
   title={$tr("params.text.italic")}
   onclick={toggleItalic}>
   <MdIcon icon="format_italic" />
 </button>
 
 <div class="dropdown">
-  <button class="btn btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" title={$tr("params.color")}>
+  <button class="btn btn-sm btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" title={$tr("params.color")}>
     <MdIcon icon="format_color_fill" />
   </button>
 
   <div class="dropdown-menu arrangement p-2">
     <div class="input-group input-group-sm flex-nowrap color pb-2">
-      <span class="input-group-text">
+      <span class="input-group-text" title={$tr("params.color.text")}>
         <MdIcon icon="format_color_text" />
       </span>
       <select class="form-select" value={selectedText.fill} onchange={(e) => fillChanged(e.currentTarget.value)}>
@@ -202,7 +208,7 @@
       </select>
     </div>
     <div class="input-group input-group-sm flex-nowrap color pb-2">
-      <span class="input-group-text">
+      <span class="input-group-text" title={$tr("params.color.background")}>
         <MdIcon icon="format_color_fill" />
       </span>
       <select
@@ -220,7 +226,7 @@
 
 {#if selectedText instanceof fabric.Textbox}
   <div class="dropdown">
-    <button class="btn btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" title={$tr("params.params.text.split")}>
+    <button class="btn btn-sm btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" title={$tr("params.params.text.split")}>
       <MdIcon icon="wrap_text" />
     </button>
 
@@ -238,14 +244,25 @@
 {#if selectedText instanceof TextboxExt}
   <!-- fixme: Custom property not auto-rendered for some reason -->
   <button
-    class="btn btn-sm {selectedText.fontAutoSize ? 'btn-secondary' : ''}"
+    class="btn btn-sm btn-secondary" class:active={selectedText.fontAutoSize} aria-pressed={selectedText.fontAutoSize}
     title={$tr("params.text.autosize")}
     data-ver={editRevision}
     onclick={toggleFontAutoSize}>
     <MdIcon icon="expand" class="r-90" />
   </button>
 {/if}
+</div>
 
+<div class="nb-row">
+  <button class="btn btn-sm btn-secondary" onclick={editInPopup} title={$tr("params.text.edit")}>
+    <MdIcon icon="edit" />
+  </button>
+  <VariableInsertControl selectedObject={selectedText} {valueUpdated} />
+</div>
+
+<h2 class="nb-heading">{$tr("editor.inspector.font")}</h2>
+
+<FontFamilyPicker {editRevision} value={selectedText.fontFamily} valueUpdated={updateFontFamily} />
 
 <div class="input-group flex-nowrap input-group-sm font-size">
   <span class="input-group-text" title={$tr("params.text.font_size")}><MdIcon icon="format_size" /></span>
@@ -291,19 +308,7 @@
     oninput={(e) => characterSpacingChange(e.currentTarget.valueAsNumber)} />
 </div>
 
-<FontFamilyPicker {editRevision} value={selectedText.fontFamily} valueUpdated={updateFontFamily} />
-
-<button class="btn btn-sm btn-secondary" onclick={editInPopup} title={$tr("params.text.edit")}>
-  <MdIcon icon="edit" />
-</button>
-
 <style>
-  .input-group {
-    width: 7em;
-  }
-  .font-size {
-    width: 12em;
-  }
   .input-group.color {
     width: 12em;
   }

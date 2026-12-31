@@ -31,7 +31,7 @@
   };
 </script>
 
-<button class="btn btn-sm" onclick={onImportClicked}>
+<button class="btn btn-secondary" onclick={onImportClicked}>
   <MdIcon icon="picture_as_pdf" />
 
   {$tr("editor.import.pdf")}

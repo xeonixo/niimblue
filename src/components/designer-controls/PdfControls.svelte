@@ -2,6 +2,7 @@
   import * as fabric from "fabric";
   import { PdfImage } from "$/fabric-object/pdf";
   import type { CustomCanvas } from "$/fabric-object/custom_canvas";
+  import { tr } from "$/utils/i18n";
   import MdIcon from "$/components/basic/MdIcon.svelte";
   import { Toasts } from "$/utils/toasts";
 
@@ -68,8 +69,9 @@
 </script>
 
 {#if activePdf}
-  <div class="btn-group btn-group-sm me-1" role="group">
-    <button class="btn btn-secondary" disabled={loading || page <= 0} onclick={() => switchPage(-1)}>
+  <h2 class="nb-heading">PDF</h2>
+  <div class="btn-group btn-group-sm" role="group">
+    <button class="btn btn-secondary" disabled={loading || page <= 0} onclick={() => switchPage(-1)} title={$tr("preview.page.prev")}>
       <MdIcon icon="chevron_left" />
     </button>
     <span class="btn btn-sm btn-secondary disabled pdf-page-indicator">
@@ -79,7 +81,7 @@
         {page + 1} / {pageCount}
       {/if}
     </span>
-    <button class="btn btn-secondary" disabled={loading || page >= pageCount - 1} onclick={() => switchPage(1)}>
+    <button class="btn btn-secondary" disabled={loading || page >= pageCount - 1} onclick={() => switchPage(1)} title={$tr("preview.page.next")}>
       <MdIcon icon="chevron_right" />
     </button>
   </div>

@@ -86,7 +86,6 @@
     "params.saved_labels.load.browser": "Betöltés",
     "params.saved_labels.load.json": "Betöltés",
     "params.saved_labels.make_default": "Make default",
-    "params.saved_labels.menu_title": "Save/load (browser storage)",
     "params.saved_labels.save.browser.replace": "Save (replace)",
     "params.saved_labels.save.browser": "Mentés",
     "params.saved_labels.save.json": "Mentés",

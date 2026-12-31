@@ -587,7 +587,7 @@
 </script>
 
 <AppModal title={$tr("preview.title")} onClose={onModalClose} bind:this={modalRef} size="lg">
-  <div class="d-flex justify-content-center">
+  <div class="preview-stage">
     <canvas class="print-start-{labelProps.printDirection}" bind:this={previewCanvas}></canvas>
   </div>
 
@@ -595,11 +595,11 @@
     {#if pagesTotal > 1}
       <div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
         <div class="d-inline-flex align-items-center">
-          <button disabled={printState !== "idle"} class="btn" onclick={pageDown}>
+          <button disabled={printState !== "idle"} class="btn" onclick={pageDown} title={$tr("preview.page.prev")}>
             <MdIcon icon="chevron_left" />
           </button>
           <span>{$tr("preview.page")} {currentPage + 1} / {pagesTotal}</span>
-          <button disabled={printState !== "idle"} class="btn" onclick={pageUp}>
+          <button disabled={printState !== "idle"} class="btn" onclick={pageUp} title={$tr("preview.page.next")}>
             <MdIcon icon="chevron_right" />
           </button>
         </div>
@@ -651,7 +651,7 @@
     {/if}
   </div>
 
-  {#snippet footer()}
+  <div class="print-settings">
     <div class="input-group input-group-sm">
       <span class="input-group-text">{$tr("preview.postprocess")}</span>
 
@@ -680,7 +680,9 @@
         onClick={toggleSavedProp} />
 
       <button
-        class="btn btn-sm {params.postProcessInvert ? 'btn-secondary' : 'btn-outline-secondary'}"
+        class="btn btn-sm btn-outline-secondary" class:active={params.postProcessInvert} aria-pressed={params.postProcessInvert}
+        title={$tr("preview.invert")}
+        aria-label={$tr("preview.invert")}
         onclick={() => {
           params.postProcessInvert = !params.postProcessInvert;
           updatePreview();
@@ -689,7 +691,9 @@
       </button>
 
       <button
-        class="btn btn-sm {params.postProcessMirror ? 'btn-secondary' : 'btn-outline-secondary'}"
+        class="btn btn-sm btn-outline-secondary" class:active={params.postProcessMirror} aria-pressed={params.postProcessMirror}
+        title={$tr("preview.mirror")}
+        aria-label={$tr("preview.mirror")}
         onclick={() => {
           params.postProcessMirror = !params.postProcessMirror;
           updatePreview();
@@ -761,7 +765,7 @@
           onClick={toggleSavedProp} />
 
         <button
-          class="btn btn-sm {params.serpentine ? 'btn-secondary' : 'btn-outline-secondary'}"
+          class="btn btn-sm btn-outline-secondary" class:active={params.serpentine} aria-pressed={params.serpentine}
           title={$tr("preview.serpentine")}
           onclick={() => {
             params.serpentine = !params.serpentine;
@@ -1054,11 +1058,13 @@
         savedValue={savedProps.offset}
         onClick={toggleSavedProp} />
     </div>
+  </div>
 
+  {#snippet footer()}
     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{$tr("preview.close")}</button>
 
     {#if printState !== "idle"}
-      <button type="button" class="btn btn-primary" disabled={$disconnected} onclick={endPrint}>
+      <button type="button" class="btn btn-danger" disabled={$disconnected} onclick={endPrint}>
         {$tr("preview.print.cancel")}
       </button>
     {/if}
@@ -1067,6 +1073,7 @@
       type="button"
       class="btn btn-secondary"
       title={$tr("preview.print.system")}
+      aria-label={$tr("preview.print.system")}
       onclick={onPrintOnSystemPrinter}>
       <MdIcon icon="print" />
     </button>
@@ -1082,16 +1089,30 @@
 </AppModal>
 
 <style>
+  .print-settings {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .preview-stage {
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px;
+    margin-bottom: 8px;
+    background: var(--nb-sunken);
+    border-radius: var(--nb-radius-card);
+  }
   canvas {
     image-rendering: pixelated;
-    border: 1px solid #6d6d6d;
     max-width: 100%;
+    box-shadow: var(--nb-paper-shadow);
   }
   canvas.print-start-left {
-    border-left: 2px solid #ff4646;
+    border-left: 2px solid var(--nb-print);
   }
   canvas.print-start-top {
-    border-top: 2px solid #ff4646;
+    border-top: 2px solid var(--nb-print);
   }
   .progress-bar {
     transition: none;
@@ -1120,7 +1141,7 @@
 
     /* Disable attach */
     .offset-input-row {
-      grid-template-columns: auto auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
+      grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
 
       > :global(*) {
         width: auto;

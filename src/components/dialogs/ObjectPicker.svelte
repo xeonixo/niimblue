@@ -34,49 +34,51 @@
 </script>
 
 <AppModal title={$tr("editor.objectpicker.title")} {onClose} bind:this={modalRef}>
-  <button class="btn me-1" onclick={() => onClick("text")}>
+  <div class="object-grid">
+  <button class="btn btn-secondary" onclick={() => onClick("text")}>
     <MdIcon icon="title" />
     {$tr("editor.objectpicker.text")}
   </button>
-  <button class="btn me-1" onclick={() => onClick("line")}>
+  <button class="btn btn-secondary" onclick={() => onClick("line")}>
     <MdIcon icon="remove" />
     {$tr("editor.objectpicker.line")}
   </button>
-  <button class="btn me-1" onclick={() => onClick("rectangle")}>
+  <button class="btn btn-secondary" onclick={() => onClick("rectangle")}>
     <MdIcon icon="crop_square" />
     {$tr("editor.objectpicker.rectangle")}
   </button>
-  <button class="btn me-1" onclick={() => onClick("circle")}>
+  <button class="btn btn-secondary" onclick={() => onClick("circle")}>
     <MdIcon icon="radio_button_unchecked" />
     {$tr("editor.objectpicker.circle")}
   </button>
 
-  <button class="btn me-1" onclick={() => onClick("image")}>
+  <button class="btn btn-secondary" onclick={() => onClick("image")}>
     <MdIcon icon="image" />
     {$tr("editor.objectpicker.image")}
   </button>
-  <button class="btn me-1" onclick={() => onClick("qrcode")}>
+  <button class="btn btn-secondary" onclick={() => onClick("qrcode")}>
     <MdIcon icon="qr_code_2" />
     {$tr("editor.objectpicker.qrcode")}
   </button>
-  <button class="btn me-1" onclick={() => onClick("datamatrix")}>
+  <button class="btn btn-secondary" onclick={() => onClick("datamatrix")}>
     <MdIcon icon="qr_code" />
     {$tr("editor.objectpicker.datamatrix")}
   </button>
-  <button class="btn me-1" onclick={() => onClick("aruco")}>
+  <button class="btn btn-secondary" onclick={() => onClick("aruco")}>
     <MdIcon icon="grid_on" />
     {$tr("editor.objectpicker.aruco")}
   </button>
-  <button class="btn me-1" onclick={() => onClick("barcode")}>
+  <button class="btn btn-secondary" onclick={() => onClick("barcode")}>
     <MdIcon icon="view_week" />
     {$tr("editor.objectpicker.barcode")}
   </button>
 
-  <button class="btn me-1" type="button" onclick={() => (zplDialogOpen = true)} title={$tr("editor.import.zpl")}>
+  <button class="btn btn-secondary" type="button" onclick={() => (zplDialogOpen = true)} title={$tr("editor.import.zpl")}>
     <MdIcon icon="code" />
     {$tr("editor.import.zpl")}
   </button>
   <PdfImportButton {labelProps} onImageReady={pdfReady} />
+  </div>
 </AppModal>
 
 {#if zplDialogOpen}
@@ -86,3 +88,17 @@
     onLabelSize={onZplLabelSize}
     onClose={() => (zplDialogOpen = false)} />
 {/if}
+
+<style>
+  .object-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 8px;
+  }
+
+  .object-grid :global(.btn) {
+    flex-direction: column;
+    min-height: 72px;
+    gap: 8px;
+  }
+</style>

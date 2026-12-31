@@ -34,8 +34,10 @@
   };
 </script>
 
-<div class="btn-group btn-group-sm" role="group" title={$tr("params.variables.insert")}>
-  <button class="btn btn-sm btn-secondary dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside">
+<div class="btn-group btn-group-sm" role="group">
+  <button class="btn btn-sm btn-secondary dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside"
+    title={$tr("params.variables.insert")}
+    aria-label={$tr("params.variables.insert")}>
     <MdIcon icon="data_object" />
   </button>
 

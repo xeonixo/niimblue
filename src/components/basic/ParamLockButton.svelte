@@ -1,5 +1,6 @@
 <script lang="ts">
   import MdIcon from "$/components/basic/MdIcon.svelte";
+  import { tr } from "$/utils/i18n";
 
   interface Props {
     propName: string;
@@ -16,7 +17,12 @@
   }: Props = $props();
 </script>
 
-<button class="btn btn-sm btn-outline-secondary param-lock-btn" onclick={() => onClick(propName, value)}>
+<button
+  class="btn btn-sm btn-outline-secondary"
+  title={$tr("preview.lock")}
+  aria-label={$tr("preview.lock")}
+  aria-pressed={savedValue !== undefined}
+  onclick={() => onClick(propName, value)}>
   {#if savedValue !== undefined}
     <MdIcon icon="lock" class="text-warning" />
   {:else}

@@ -66,7 +66,7 @@
   <input
     disabled={$appConfig.iconListMode === "user"}
     type="text"
-    class="form-control mb-1"
+    class="form-control mb-2"
     placeholder={$tr("editor.iconpicker.search")}
     bind:value={search} />
 
@@ -83,7 +83,7 @@
     {#if $appConfig.iconListMode === "both" || $appConfig.iconListMode === "user"}
       {#each $userIcons as { name, data } (name)}
         <button
-          class="btn {deleteMode ? 'btn-danger' : 'btn-light'} me-1 mb-1 user-icon"
+          class="btn {deleteMode ? 'btn-danger' : 'btn-light'} user-icon"
           onclick={() => svgClicked(name, data)}>
           <img src="data:image/svg+xml;base64,{FileUtils.base64str(data)}" alt="user-svg" />
         </button>
@@ -93,7 +93,7 @@
     {#if $appConfig.iconListMode === "both" || $appConfig.iconListMode === "pack"}
       {#each iconNames as name (name)}
         {#if !search || name.includes(search.toLowerCase())}
-          <button class="btn me-1" title={name} onclick={() => iconClicked(name)}>
+          <button class="btn" title={name} aria-label={name} onclick={() => iconClicked(name)}>
             <MdIcon icon={name} />
           </button>
         {/if}
@@ -125,8 +125,19 @@
 
 <style>
   .icons {
-    max-height: 400px;
-    overflow-y: scroll;
+    max-height: min(400px, 45dvh);
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+    grid-auto-rows: 40px;
+    gap: 4px;
+    padding: 8px;
+    background: var(--nb-sunken);
+    border: 1px solid var(--nb-line);
+    border-radius: var(--nb-radius-card);
+  }
+  .icons :global(.mdi) {
+    font-size: 24px;
   }
   .user-icon img {
     width: 24px;

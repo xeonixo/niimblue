@@ -185,7 +185,7 @@ Open http://localhost:8080. The port is published on `127.0.0.1` only, and label
 
 Development: run `npm start` in one terminal and `npm run dev-server` in another. Vite proxies `/api` to localhost:8080.
 
-Moving labels to a new instance: in the old instance, export all labels as JSON before switching. Then open the new instance and use **Import > To list**.
+Moving labels to a new instance: in the old instance, export all labels as JSON before switching. Then open the new instance and use **Import > To library**.
 
 Backup: copy the labels directory (`DATA_DIR/labels`; with Docker, the `niimblue-data` volume).
 

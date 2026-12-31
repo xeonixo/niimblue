@@ -86,7 +86,6 @@
     "params.saved_labels.load.browser": "載入",
     "params.saved_labels.load.json": "匯入",
     "params.saved_labels.make_default": "設為預設",
-    "params.saved_labels.menu_title": "儲存/載入（瀏覽器儲存空間）",
     "params.saved_labels.save.browser.replace": "儲存（取代）",
     "params.saved_labels.save.browser": "儲存",
     "params.saved_labels.save.json": "匯出",

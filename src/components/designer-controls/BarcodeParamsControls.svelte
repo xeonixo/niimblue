@@ -14,6 +14,8 @@
 
 <input type="hidden" value={editRevision} />
 
+<h2 class="nb-heading">{$tr("editor.objectpicker.barcode")}</h2>
+
 <div class="input-group input-group-sm flex-nowrap">
   <span class="input-group-text" title={$tr("params.barcode.encoding")}><MdIcon icon="code" /></span>
   <select
@@ -30,7 +32,7 @@
 </div>
 
 <button
-  class="btn btn-sm {selectedBarcode.printText ? 'btn-secondary' : ''}"
+  class="btn btn-sm btn-secondary" class:active={selectedBarcode.printText} aria-pressed={selectedBarcode.printText}
   title={$tr("params.barcode.enable_caption")}
   onclick={() => {
     selectedBarcode?.set("printText", !selectedBarcode.printText);
@@ -63,14 +65,6 @@
   }}></textarea>
 
 <style>
-  .input-group {
-    width: fit-content;
-  }
-
-  textarea.barcode-content {
-    height: 100px;
-  }
-
   input.barcode-width {
     max-width: 64px;
   }

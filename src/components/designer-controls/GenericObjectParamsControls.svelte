@@ -69,6 +69,9 @@
 
 <input type="hidden" value={editRevision}>
 
+<h2 class="nb-heading">{$tr("params.generic.position")}</h2>
+
+<div class="nb-row">
 <button class="btn btn-sm btn-secondary" onclick={putToCenterV} title={$tr("params.generic.center.vertical")}>
   <MdIcon icon="vertical_distribute" />
 </button>
@@ -102,7 +105,8 @@
       <MdIcon icon="fit_screen" />
     </button>
     <button
-      aria-label="Toggle"
+      aria-label={$tr("params.generic.fit.mode")}
+      title={$tr("params.generic.fit.mode")}
       type="button"
       class="btn btn-secondary dropdown-toggle dropdown-toggle-split px-1"
       data-bs-toggle="dropdown"></button>
@@ -115,6 +119,7 @@
     </div>
   </div>
 {/if}
+</div>
 
 <style>
   .dropdown-menu.arrangement {

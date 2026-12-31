@@ -18,9 +18,8 @@
     font-weight: normal;
     font-style: normal;
     line-height: 1;
-    font-size: 1.5em;
-    vertical-align: -0.24em;
-    /*vertical-align: middle;*/
+    font-size: 18px;
+    vertical-align: middle;
     letter-spacing: normal;
     text-transform: none;
     display: inline-block;

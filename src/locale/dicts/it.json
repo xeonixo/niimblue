@@ -70,7 +70,6 @@
     "params.saved_labels.load.browser": "Carica",
     "params.saved_labels.load.json": "Importa",
     "params.saved_labels.make_default": "Rendi predefinito",
-    "params.saved_labels.menu_title": "Salva/carica (salva in browser)",
     "params.saved_labels.save.browser.replace": "Salva (sostituisci)",
     "params.saved_labels.save.browser": "Salva",
     "params.saved_labels.save.json": "Esporta",

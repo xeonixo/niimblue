@@ -123,7 +123,6 @@
     "params.saved_labels.load.browser": "Відкрити",
     "params.saved_labels.load.json": "Імпорт",
     "params.saved_labels.make_default": "Зробити типовим",
-    "params.saved_labels.menu_title": "Зберегти/завантажити (сховище браузера)",
     "params.saved_labels.save.withcsv": "Динамічні дані (CSV) активовано, тому їх буде включено до збереженої етикетки",
     "params.saved_labels.save.browser.replace": "Зберегти (замінити)",
     "params.saved_labels.save.browser": "Зберегти",

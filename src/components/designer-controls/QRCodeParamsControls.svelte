@@ -14,6 +14,8 @@
 
 <input type="hidden" value={editRevision}>
 
+<h2 class="nb-heading">{$tr("editor.objectpicker.qrcode")}</h2>
+
 <div class="input-group input-group-sm flex-nowrap">
   <span class="input-group-text" title={$tr("params.qrcode.ecl")}>
     <MdIcon icon="auto_fix_high" />
@@ -75,13 +77,3 @@
     selectedQRCode?.set("text", e.currentTarget.value);
     valueUpdated();
   }}></textarea>
-
-<style>
-  .input-group {
-    width: fit-content;
-  }
-
-  .qrcode-content {
-    height: 100px;
-  }
-</style>

@@ -112,7 +112,12 @@
 
 <div class="input-group w-auto input-group-sm flex-nowrap justify-content-end">
   {#if $connectionState === "connected"}
-    <button class="btn btn-secondary" data-bs-toggle="dropdown" data-bs-auto-close="false">
+    <button
+      class="btn btn-secondary"
+      data-bs-toggle="dropdown"
+      data-bs-auto-close="false"
+      title={$tr("connector.settings")}
+      aria-label={$tr("connector.settings")}>
       <MdIcon icon="settings" />
     </button>
 
@@ -264,9 +269,9 @@
 
       <div class="collapse" id="tests">
         <div class="d-flex flex-wrap gap-1 mt-1">
-          <button class="btn btn-sm btn-primary" onclick={startHeartbeat}>Heartbeat on</button>
-          <button class="btn btn-sm btn-primary" onclick={stopHeartbeat}>Heartbeat off</button>
-          <button class="btn btn-sm btn-primary" onclick={reset}>Reset</button>
+          <button class="btn btn-sm btn-secondary" onclick={startHeartbeat}>Heartbeat on</button>
+          <button class="btn btn-sm btn-secondary" onclick={stopHeartbeat}>Heartbeat off</button>
+          <button class="btn btn-sm btn-secondary" onclick={reset}>Reset</button>
         </div>
       </div>
     </div>
@@ -289,25 +294,35 @@
     {#each platformTransports as transport (transport.type)}
       <button
         disabled={$connectionState === "connecting"}
-        class="btn text-nowrap {connectionType === transport.type ? 'btn-light' : 'btn-outline-secondary'}"
+        class="btn btn-outline-secondary text-nowrap"
+        class:active={connectionType === transport.type}
+        aria-pressed={connectionType === transport.type}
+        title={$tr(transport.labelKey)}
         onclick={() => switchConnectionType(transport.type)}>
         <MdIcon icon={transport.icon} />
-        {$tr(transport.labelKey)}
+        <span class="d-none d-sm-inline">{$tr(transport.labelKey)}</span>
       </button>
     {/each}
   {/if}
 
   {#if $connectionState !== "connected"}
     <button
-      class="btn btn-primary"
-      disabled={$connectionState === "connecting" || platformTransports.length === 0 }
+      class="btn btn-secondary"
+      title={$tr("connector.connect")}
+      aria-label={$tr("connector.connect")}
+      disabled={$connectionState === "connecting" || platformTransports.length === 0}
       onclick={onConnectClicked}>
       <MdIcon icon="power" />
+      <span class="d-none d-md-inline">{$tr("connector.connect")}</span>
     </button>
   {/if}
 
   {#if $connectionState === "connected"}
-    <button class="btn btn-danger" onclick={onDisconnectClicked}>
+    <button
+      class="btn btn-danger"
+      title={$tr("connector.disconnect")}
+      aria-label={$tr("connector.disconnect")}
+      onclick={onDisconnectClicked}>
       <MdIcon icon="power_off" />
     </button>
   {/if}
@@ -319,8 +334,9 @@
 
 <style>
   .dropdown-menu {
-    width: 100vw;
-    max-width: 300px;
+    width: min(300px, calc(100vw - 32px));
+    max-height: calc(100dvh - 72px);
+    overflow-y: auto;
   }
 
   .set-dim-button {

@@ -1,3 +1,12 @@
+$primary: #0b6fe0;
+$danger: #e5484d;
+$border-radius: 8px;
+$border-radius-sm: 8px;
+$border-radius-lg: 12px;
+$border-radius-xl: 16px;
+$font-size-base: 0.875rem;
+$enable-shadows: false;
+
 @import "bootstrap/scss/bootstrap-utilities";
 @import "bootstrap/scss/reboot";
 @import "bootstrap/scss/type";
@@ -11,37 +20,414 @@
 @import "bootstrap/scss/close";
 @import "bootstrap/scss/progress";
 @import "bootstrap/scss/alert";
+@import "bootstrap/scss/list-group";
+@import "bootstrap/scss/spinners";
 @import "bootstrap/scss/transitions";
 @import "font";
 
-// Keep the scrollbar space reserved, so the centered layout does not jump sideways when a scrollbar
-// appears or disappears (e.g. after adding objects or opening a dropdown near the bottom of the page).
-@supports (scrollbar-gutter: stable) {
-  html {
-    scrollbar-gutter: stable;
-  }
+:root {
+  --nb-sunken: #0f0f10;
+  --nb-bg: #141415;
+  --nb-card: #19191b;
+  --nb-raised: #232325;
+  --nb-raised-hover: #2c2c2f;
+  --nb-line: rgba(237, 237, 237, 0.08);
+  --nb-line-strong: rgba(237, 237, 237, 0.16);
+  --nb-text: #ededed;
+  --nb-text-2: #a1a1a6;
+  --nb-text-3: #85858b;
+  --nb-accent: #0b6fe0;
+  --nb-accent-hover: #0a63c9;
+  --nb-accent-soft: rgba(11, 126, 255, 0.16);
+  --nb-focus: #4c9dff;
+  --nb-print: #ff4646;
+  --nb-danger: #e5484d;
+  --nb-radius-control: 8px;
+  --nb-radius-card: 12px;
+  --nb-radius-panel: 16px;
+  --nb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --nb-control-h: 32px;
+  --nb-paper-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 32px rgba(0, 0, 0, 0.45);
+}
 
-  // The gutter stays reserved while a modal hides the scrollbar, so Bootstrap's padding that compensates
-  // for the hidden scrollbar would shift the page a second time.
-  body.modal-open {
-    padding-right: 0 !important;
+@media (pointer: coarse), (max-width: 575.98px) {
+  :root {
+    --nb-control-h: 40px;
   }
+}
+
+[data-bs-theme="dark"] {
+  color-scheme: dark;
+  --bs-body-bg: var(--nb-bg);
+  --bs-body-bg-rgb: 20, 20, 21;
+  --bs-body-color: var(--nb-text);
+  --bs-body-color-rgb: 237, 237, 237;
+  --bs-secondary-color: var(--nb-text-2);
+  --bs-secondary-bg: var(--nb-raised);
+  --bs-tertiary-bg: var(--nb-card);
+  --bs-border-color: var(--nb-line-strong);
+  --bs-border-color-translucent: var(--nb-line);
+  --bs-link-color: #6fb0ff;
+  --bs-link-color-rgb: 111, 176, 255;
+  --bs-link-hover-color: #9cc9ff;
+  --bs-link-hover-color-rgb: 156, 201, 255;
 }
 
 body {
   font-family: "Noto Sans Variable", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: 500;
+}
+
+:focus-visible {
+  outline: 2px solid var(--nb-focus) !important;
+  outline-offset: 1px;
+}
+
+// ---- buttons: plain = ghost, secondary = raised, primary = the one accent ----
+
+.btn {
+  --bs-btn-padding-x: 8px;
+  --bs-btn-padding-y: 4px;
+  --bs-btn-font-size: 0.875rem;
+  --bs-btn-font-weight: 500;
+  --bs-btn-color: var(--nb-text);
+  --bs-btn-hover-color: var(--nb-text);
+  --bs-btn-hover-bg: var(--nb-raised-hover);
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-color: var(--nb-text);
+  --bs-btn-active-bg: var(--nb-accent-soft);
+  --bs-btn-active-border-color: var(--nb-focus);
+  --bs-btn-disabled-color: var(--nb-text-3);
+  --bs-btn-disabled-bg: transparent;
+  --bs-btn-disabled-border-color: transparent;
+  --bs-btn-disabled-opacity: 0.45;
+  --bs-btn-focus-box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--nb-control-h);
+  min-width: var(--nb-control-h);
+  line-height: 20px;
+  transition:
+    color 0.15s var(--nb-ease),
+    background-color 0.15s var(--nb-ease),
+    border-color 0.15s var(--nb-ease),
+    opacity 0.15s var(--nb-ease);
+}
+
+.btn-sm,
+.btn-group-sm > .btn {
+  --bs-btn-padding-x: 8px;
+  --bs-btn-padding-y: 4px;
+  --bs-btn-font-size: 0.875rem;
+  --bs-btn-border-radius: var(--nb-radius-control);
+}
+
+.btn-secondary,
+.btn-outline-secondary {
+  --bs-btn-color: var(--nb-text);
+  --bs-btn-bg: var(--nb-raised);
+  --bs-btn-border-color: var(--nb-line-strong);
+  --bs-btn-hover-color: var(--nb-text);
+  --bs-btn-hover-bg: var(--nb-raised-hover);
+  --bs-btn-hover-border-color: var(--nb-line-strong);
+  --bs-btn-active-color: var(--nb-text);
+  --bs-btn-active-bg: var(--nb-accent-soft);
+  --bs-btn-active-border-color: var(--nb-focus);
+  --bs-btn-disabled-color: var(--nb-text-3);
+  --bs-btn-disabled-bg: var(--nb-raised);
+  --bs-btn-disabled-border-color: var(--nb-line);
+}
+
+.btn-outline-secondary {
+  --bs-btn-bg: transparent;
+  --bs-btn-disabled-bg: transparent;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--nb-accent);
+  --bs-btn-border-color: var(--nb-accent);
+  --bs-btn-color: #fff;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--nb-accent-hover);
+  --bs-btn-hover-border-color: var(--nb-accent-hover);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--nb-accent-hover);
+  --bs-btn-disabled-color: var(--nb-text-3);
+  --bs-btn-disabled-bg: var(--nb-raised);
+  --bs-btn-disabled-border-color: var(--nb-line);
+  --bs-btn-disabled-opacity: 0.7;
+}
+
+.btn-danger {
+  --bs-btn-color: #ff8a8e;
+  --bs-btn-bg: var(--nb-raised);
+  --bs-btn-border-color: var(--nb-line-strong);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #c4343a;
+  --bs-btn-hover-border-color: #c4343a;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #c4343a;
+  --bs-btn-active-border-color: #c4343a;
+  --bs-btn-disabled-bg: var(--nb-raised);
+  --bs-btn-disabled-color: var(--nb-text-3);
+}
+
+.btn-check:checked + .btn {
+  color: var(--nb-text);
+  background-color: var(--nb-accent-soft);
+  border-color: var(--nb-focus);
+  position: relative;
+  z-index: 1;
+}
+
+.btn-check:focus-visible + .btn {
+  outline: 2px solid var(--nb-focus);
+  outline-offset: 1px;
+}
+
+.btn.dropdown-toggle::after {
+  margin-left: 0;
+  opacity: 0.6;
+}
+
+// ---- fields ----
+
+.form-control,
+.form-select,
+.input-group-text {
+  min-height: var(--nb-control-h);
+  font-size: 0.875rem;
+  line-height: 20px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  border-color: var(--nb-line-strong);
+}
+
+.input-group-sm > .form-control,
+.input-group-sm > .form-select,
+.input-group-sm > .input-group-text,
+.input-group-sm > .btn,
+.form-control-sm,
+.form-select-sm {
+  min-height: var(--nb-control-h);
+  font-size: 0.875rem;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  border-radius: var(--nb-radius-control);
+}
+
+.form-control,
+.form-select {
+  background-color: var(--nb-sunken);
+
+  &:hover:not(:disabled):not(:focus) {
+    border-color: rgba(237, 237, 237, 0.28);
+  }
+
+  &:focus {
+    background-color: var(--nb-sunken);
+    border-color: var(--nb-focus);
+    box-shadow: none;
+  }
+
+  &:disabled {
+    background-color: transparent;
+    color: var(--nb-text-3);
+    border-color: var(--nb-line);
+  }
+}
+
+.input-group-text {
+  background-color: var(--nb-raised);
+  color: var(--nb-text-2);
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.form-check-input:focus {
+  box-shadow: none;
+}
+
+.form-check-input:not(:checked) {
+  background-color: var(--nb-raised);
+  border-color: rgba(237, 237, 237, 0.28);
+}
+
+.form-range {
+  &::-webkit-slider-runnable-track {
+    height: 4px;
+    background: var(--nb-raised-hover);
+  }
+
+  &::-webkit-slider-thumb {
+    margin-top: -6px;
+    background: var(--nb-text);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  }
+
+  &::-moz-range-track {
+    height: 4px;
+    background: var(--nb-raised-hover);
+  }
+
+  &::-moz-range-thumb {
+    background: var(--nb-text);
+  }
+
+  &:focus::-webkit-slider-thumb {
+    box-shadow: 0 0 0 3px var(--nb-accent-soft);
+  }
+}
+
+// ---- menus, dialogs, lists ----
+
+.dropdown-menu {
+  --bs-dropdown-bg: var(--nb-raised);
+  --bs-dropdown-border-color: var(--nb-line-strong);
+  --bs-dropdown-border-radius: var(--nb-radius-card);
+  --bs-dropdown-padding-x: 4px;
+  --bs-dropdown-padding-y: 4px;
+  --bs-dropdown-item-padding-x: 8px;
+  --bs-dropdown-item-padding-y: 6px;
+  --bs-dropdown-link-hover-bg: var(--nb-raised-hover);
+  --bs-dropdown-link-active-bg: var(--nb-accent-soft);
+  --bs-dropdown-header-padding-x: 8px;
+  --bs-dropdown-header-color: var(--nb-text-3);
+  --bs-dropdown-font-size: 0.875rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.dropdown-item {
+  border-radius: var(--nb-radius-control);
+}
+
+.modal {
+  --bs-modal-bg: var(--nb-card);
+  --bs-modal-border-color: var(--nb-line-strong);
+  --bs-modal-border-radius: var(--nb-radius-panel);
+  --bs-modal-inner-border-radius: 15px;
+  --bs-modal-header-border-color: var(--nb-line);
+  --bs-modal-footer-border-color: var(--nb-line);
+  --bs-modal-header-padding: 12px 20px;
+  --bs-modal-padding: 20px;
+  --bs-modal-footer-gap: 8px;
+  --bs-modal-box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+
+.modal-content {
+  box-shadow: var(--bs-modal-box-shadow);
+}
+
+.modal-title {
+  font-size: 1rem !important;
+  font-weight: 500;
+}
+
+.modal-footer {
+  gap: 8px;
+}
+
+.modal-footer > * {
+  margin: 0;
+}
+
+.modal-backdrop {
+  --bs-backdrop-bg: #050506;
+  --bs-backdrop-opacity: 0.7;
+}
+
+// One aligned label column for the input rows of all dialogs.
+.modal .input-group:not(.area-input-row) > .input-group-text:first-child:not(:only-child) {
+  width: 10rem;
+  flex: 0 0 auto;
+  padding-left: 0;
+  background: transparent;
+  border-color: transparent;
+  white-space: normal;
+  text-align: left;
+
+  & + :not(.btn-check),
+  & + .btn-check + .btn {
+    margin-left: 0;
+    border-top-left-radius: var(--nb-radius-control);
+    border-bottom-left-radius: var(--nb-radius-control);
+  }
+}
+
+// Narrow screens: the label gets its own line, the controls the full width.
+@media (max-width: 575.98px) {
+  .modal .input-group:not(.area-input-row) {
+    flex-wrap: wrap !important;
+  }
+
+  .modal .input-group:not(.area-input-row) > .input-group-text:first-child:not(:only-child) {
+    width: 100%;
+    min-height: 0;
+    grid-column: 1 / -1;
+  }
+}
+
+.list-group {
+  --bs-list-group-bg: transparent;
+  --bs-list-group-border-color: var(--nb-line);
+  --bs-list-group-border-radius: var(--nb-radius-card);
+  --bs-list-group-action-hover-bg: var(--nb-raised);
+  --bs-list-group-action-active-bg: var(--nb-raised-hover);
+}
+
+.progress {
+  --bs-progress-bg: var(--nb-raised-hover);
+  --bs-progress-bar-bg: var(--nb-accent);
+}
+
+.alert {
+  --bs-alert-border-radius: var(--nb-radius-card);
+  --bs-alert-padding-y: 8px;
+  --bs-alert-padding-x: 12px;
+}
+
+.toastify.toast-danger,
+.toastify.toast-info {
+  background: var(--nb-raised);
+  border: 1px solid var(--nb-line-strong);
+  border-radius: var(--nb-radius-card);
+  color: var(--nb-text);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 
 .toastify.toast-danger {
-  background: var(--bs-danger-bg-subtle);
-  border: 1px solid var(--bs-danger-border-subtle);
-  color: var(--bs-danger-text-emphasis);
+  border-color: var(--nb-danger);
 }
 
-.toastify.toast-info {
-  background: var(--bs-success-bg-subtle);
-  border: 1px solid var(--bs-success-border-subtle);
-  color: var(--bs-success-text-emphasis);
+// A row of related inspector buttons.
+.nb-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 100%;
+}
+
+.nb-heading {
+  width: 100%;
+  margin: 16px 0 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--nb-text-2);
+
+  &:first-of-type {
+    margin-top: 0;
+  }
 }
 
 .cursor-help {
@@ -50,4 +436,13 @@ body {
 
 .fs-08 {
   font-size: 0.8rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation-duration: 0.01ms !important;
+  }
 }

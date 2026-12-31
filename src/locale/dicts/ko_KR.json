@@ -86,7 +86,6 @@
     "params.saved_labels.load.browser": "불러오기",
     "params.saved_labels.load.json": "가져오기",
     "params.saved_labels.make_default": "기본값으로 설정",
-    "params.saved_labels.menu_title": "저장/불러오기 (브라우저 저장소)",
     "params.saved_labels.save.browser.replace": "저장 (덮어쓰기)",
     "params.saved_labels.save.browser": "저장",
     "params.saved_labels.save.json": "내보내기",

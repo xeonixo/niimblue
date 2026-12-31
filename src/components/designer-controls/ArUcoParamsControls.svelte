@@ -22,6 +22,8 @@
 
 <input type="hidden" value={editRevision}>
 
+<h2 class="nb-heading">{$tr("editor.objectpicker.aruco")}</h2>
+
 <div class="input-group input-group-sm flex-nowrap">
   <span class="input-group-text" title={$tr("params.aruco.dict")}>
     <MdIcon icon="grid_on" />
@@ -61,9 +63,3 @@
       }
     }} />
 </div>
-
-<style>
-  .input-group {
-    width: fit-content;
-  }
-</style>

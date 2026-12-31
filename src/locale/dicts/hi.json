@@ -90,7 +90,6 @@
     "params.saved_labels.load.browser": "लोड करें",
     "params.saved_labels.load.json": "आयात करें",
     "params.saved_labels.make_default": "डिफ़ॉल्ट बनाएं",
-    "params.saved_labels.menu_title": "सहेजें/लोड करें (ब्राउज़र स्टोरेज)",
     "params.saved_labels.save.withcsv": "डायनामिक डेटा (सीएसवी) सक्षम है, इसलिए इसे सहेजे गए लेबल में शामिल किया जाएगा",
     "params.saved_labels.save.browser.replace": "सहेजें (प्रतिस्थापित करें)",
     "params.saved_labels.save.browser": "सहेजें",

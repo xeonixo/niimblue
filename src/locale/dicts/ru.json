@@ -122,7 +122,6 @@
     "params.saved_labels.load.browser": "Открыть",
     "params.saved_labels.load.json": "Импорт",
     "params.saved_labels.make_default": "Сделать базовым",
-    "params.saved_labels.menu_title": "Сохранить/загрузить (хранилище браузера)",
     "params.saved_labels.save.withcsv": "Динамические данные (CSV) активированы, поэтому они будут включены в сохранённую этикетку",
     "params.saved_labels.save.browser.replace": "Сохранить (заменить)",
     "params.saved_labels.save.browser": "Сохранить",

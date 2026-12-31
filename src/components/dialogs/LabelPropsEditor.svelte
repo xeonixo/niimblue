@@ -333,25 +333,31 @@
 </script>
 
 <AppModal title={$tr("params.label.menu_title")} {onClose} bind:this={modalRef} size="lg">
-  <div class="mb-1">
-    <button class="btn btn-sm btn-outline-secondary" onclick={onImportClicked}>
+  <div class="d-flex justify-content-end gap-1 mb-2">
+    <button class="btn btn-sm quiet" onclick={onImportClicked}>
       <MdIcon icon="data_object" />
       {$tr("params.label.import")}
     </button>
-    <button class="btn btn-sm btn-outline-secondary" onclick={onExportClicked}>
+    <button class="btn btn-sm quiet" onclick={onExportClicked}>
       <MdIcon icon="data_object" />
       {$tr("params.label.export_all")}
     </button>
   </div>
 
-  <div class="mb-2 text-secondary">
+  <div class="d-flex align-items-center gap-2 mb-2 text-secondary">
+    <span>
     {$tr("params.label.current")}
-    {labelProps.width}x{labelProps.height}
+    {labelProps.width} × {labelProps.height}
     {$tr(`params.label.${labelProps.unit}`)}
     {#if labelProps.unit !== "px"}
-      ({labelPxSize.width}x{labelPxSize.height} {$tr("params.label.px")})
+      ({labelPxSize.width} × {labelPxSize.height} {$tr("params.label.px")})
     {/if}
-    <button class="btn btn-sm" onclick={fillWithCurrentParams}><MdIcon icon="arrow_downward" /></button>
+    </span>
+    <button
+      class="btn btn-sm"
+      onclick={fillWithCurrentParams}
+      title={$tr("params.label.current.apply")}
+      aria-label={$tr("params.label.current.apply")}><MdIcon icon="arrow_downward" /></button>
   </div>
 
   {#each warnings as line (line)}
@@ -359,7 +365,7 @@
   {/each}
 
   <LabelPresetsBrowser
-    class="mb-1"
+    class="mb-3"
     presets={$labelPresets}
     selectedIndex={selectedPresetIndex}
     onItemSelected={onLabelPresetSelected}
@@ -369,7 +375,7 @@
   <div class="input-group flex-nowrap input-group-sm mb-2">
     <span class="input-group-text">{$tr("params.label.size")}</span>
     <input class="form-control" type="number" min="1" step={unit === "px" ? 8 : 1} bind:value={width} />
-    <button class="btn btn-sm btn-secondary" onclick={onFlip}><MdIcon icon="swap_horiz" /></button>
+    <button class="btn btn-sm btn-secondary" onclick={onFlip} title={$tr("params.label.swap")} aria-label={$tr("params.label.swap")}><MdIcon icon="swap_horiz" /></button>
     <input class="form-control" type="number" min="1" step={unit === "px" ? 8 : 1} bind:value={height} />
     <select class="form-select" bind:value={unit} onchange={onUnitChange}>
       <option value="mm"> {$tr("params.label.mm")}</option>
@@ -382,7 +388,7 @@
   {/if}
 
   <div class="input-group flex-nowrap input-group-sm print-dir-switch mb-2" role="group">
-    <span class="input-group-text w-100">{$tr("params.label.direction")}</span>
+    <span class="input-group-text">{$tr("params.label.direction")}</span>
     {#each printDirections as v (v)}
       <input
         type="radio"
@@ -399,7 +405,7 @@
   </div>
 
   <div class="input-group flex-nowrap input-group-sm label-shape-switch mb-2" role="group">
-    <span class="input-group-text w-100">{$tr("params.label.shape")}</span>
+    <span class="input-group-text">{$tr("params.label.shape")}</span>
     {#each labelShapes as v (v)}
       <input
         type="radio"
@@ -417,7 +423,7 @@
 
   {#if shape !== "circle"}
     <div class="input-group flex-nowrap input-group-sm label-split-switch mb-2" role="group">
-      <span class="input-group-text w-100">{$tr("params.label.split")}</span>
+      <span class="input-group-text">{$tr("params.label.split")}</span>
       {#each labelSplits as v (v)}
         <input
           type="radio"
@@ -443,7 +449,7 @@
 
   {#if split !== "none"}
     <div class="input-group flex-nowrap input-group-sm mirror-switch mb-2" role="group">
-      <span class="input-group-text w-100">{$tr("params.label.mirror")}</span>
+      <span class="input-group-text">{$tr("params.label.mirror")}</span>
       {#each mirrorTypes as v (v)}
         <input
           type="radio"
@@ -460,7 +466,7 @@
     </div>
 
     <div class="input-group flex-nowrap input-group-sm tail-pos-switch mb-2" role="group">
-      <span class="input-group-text w-100">{$tr("params.label.tail.position")}</span>
+      <span class="input-group-text">{$tr("params.label.tail.position")}</span>
       {#each tailPositions as v (v)}
         <input
           type="radio"
@@ -538,9 +544,12 @@
     </select>
   </div>
 
-  <div class="input-group reflow title-barcode-input-row flex-nowrap input-group-sm">
+  <div class="input-group flex-nowrap input-group-sm mb-2">
     <span class="input-group-text">{$tr("params.label.label_title")}</span>
     <input class="form-control" type="text" bind:value={title} />
+  </div>
+
+  <div class="input-group flex-nowrap input-group-sm">
     <span class="input-group-text">{$tr("params.label.barcode")}</span>
     <input class="form-control" type="text" bind:value={barcode} />
     {#if $rfidInfo.labelRfidInfo?.barCode}
@@ -564,6 +573,10 @@
 </AppModal>
 
 <style>
+  .quiet {
+    color: var(--nb-text-2);
+  }
+
   .svg-icon {
     height: 1.5em;
     width: 1.5em;
@@ -586,7 +599,7 @@
     }
 
     .offset-input-row {
-      grid-template-columns: auto auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
+      grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
 
       > .form-select {
         grid-column: 1 / -1;
@@ -602,16 +615,6 @@
         justify-self: end;
       }
     }
-
-
-    .title-barcode-input-row {
-      grid-template-columns: auto minmax(0, 1fr) auto;
-
-      > input:first-of-type {
-        grid-column: 2 / -1;
-      }
-    }
-
   }
 
   .tail-pos-switch .svg-icon {

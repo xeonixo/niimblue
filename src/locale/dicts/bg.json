@@ -97,7 +97,6 @@
     "params.label.mm": "mm",
     "params.label.px": "px",
     "params.saved_labels.kb_used": "кБ използвани",
-    "params.saved_labels.menu_title": "Запис/зареждане (запазва в браузера)",
     "params.saved_labels.save.withcsv": "Динамичните данни (CSV) са активирани, така че ще бъдат включени в запазения етикет",
     "params.saved_labels.save.browser.replace": "Запис (заместване)",
     "params.saved_labels.save.browser": "Запис",
