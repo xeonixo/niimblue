@@ -80,6 +80,7 @@
   let rangeTo = $state<number>(1);
   let trimmed = $state<boolean>(false);
   let currentPrintTask: AbstractPrintTask | undefined;
+  let jobStarted = false;
   let savedProps = $state<PreviewProps>({});
 
   let params = $state<Required<PreviewProps>>({
@@ -112,7 +113,7 @@
   const endPrint = async () => {
     clearInterval(statusTimer);
 
-    if (!$disconnected && printState !== "idle") {
+    if (!$disconnected && printState !== "idle" && jobStarted) {
       if (currentPrintTask !== undefined) {
         await currentPrintTask.printEnd();
       } else {
@@ -161,22 +162,34 @@
     return indexes;
   };
 
+  /** Keeps the first error: follow-up errors (e.g. PrintEnd timeout) would hide the cause */
+  const showError = (e: unknown) => {
+    error ||= `${e}`;
+    console.error(e);
+  };
+
   const onPrintOnSystemPrinter = async () => {
+    error = "";
     const sources: string[] = [];
     const printPages = getPrintPageIndexes();
 
-    for (const curPage of printPages) {
-      currentPage = curPage;
-      await generatePreviewData(currentPage);
-      sources.push(previewCanvas.toDataURL("image/png"));
-    }
+    try {
+      for (const curPage of printPages) {
+        currentPage = curPage;
+        await generatePreviewData(currentPage);
+        sources.push(previewCanvas.toDataURL("image/png"));
+      }
 
-    FileUtils.printImageUrls(sources);
+      FileUtils.printImageUrls(sources);
+    } catch (e) {
+      showError(e);
+    }
   };
 
   const onPrint = async () => {
     printState = "printing";
     error = "";
+    jobStarted = false;
 
     $printerClient.stopHeartbeat();
 
@@ -212,33 +225,38 @@
 
     currentPrintTask = $printerClient.protocol.newPrintTask(params.printTaskName, opts);
 
+    const renderPage = async (pageIdx: number): Promise<EncodedImage> => {
+      currentPage = pageIdx;
+      await generatePreviewData(currentPage);
+      return ImageEncoder.encodeCanvas(previewCanvas, opts.pageColor!, labelProps.printDirection);
+    };
+
     try {
-      await currentPrintTask.printInit();
+      // rendered before PrintStart, so a broken label never starts a print job
+      const firstPage = await renderPage(printPages[0]);
 
-      for (const pageIdx of printPages) {
-        currentPage = pageIdx;
-        console.log("Printing page", currentPage);
-        await generatePreviewData(currentPage);
-        const encoded: EncodedImage = ImageEncoder.encodeCanvas(
-          previewCanvas,
-          opts.pageColor!,
-          labelProps.printDirection,
-        );
+      // the dialog may have been closed while rendering
+      if ((printState as string) === "printing") {
+        jobStarted = true;
+        await currentPrintTask.printInit();
 
-        await currentPrintTask.printPage(encoded, params.quantity);
-        await currentPrintTask.waitForPageFinished();
+        for (const [i, pageIdx] of printPages.entries()) {
+          console.log("Printing page", pageIdx);
+          const encoded = i === 0 ? firstPage : await renderPage(pageIdx);
+
+          await currentPrintTask.printPage(encoded, params.quantity);
+          await currentPrintTask.waitForPageFinished();
+        }
+        await currentPrintTask.waitForFinished();
       }
-      await currentPrintTask.waitForFinished();
     } catch (e) {
-      error = `${e}`;
-      console.error(e);
+      showError(e);
     }
 
     try {
       await endPrint();
     } catch (e) {
-      error = `${e}`;
-      console.error(e);
+      showError(e);
     }
 
     printState = "idle";
@@ -278,6 +296,11 @@
   };
 
   const updatePreview = () => {
+    // the first render failed
+    if (!originalImage) {
+      return;
+    }
+
     let iData: ImageData = effects.copyImageData(originalImage);
 
     const ditherOpts = {
@@ -405,7 +428,7 @@
       return;
     }
     currentPage = Math.max(0, Math.min(pagesTotal - 1, currentPage - 1));
-    generatePreviewData(currentPage);
+    generatePreviewData(currentPage).catch(showError);
   };
 
   const pageUp = () => {
@@ -413,7 +436,7 @@
       return;
     }
     currentPage = Math.min(pagesTotal - 1, currentPage + 1);
-    generatePreviewData(currentPage);
+    generatePreviewData(currentPage).catch(showError);
   };
 
   const generatePreviewData = async (page: number): Promise<void> => {
@@ -578,7 +601,12 @@
       params.speed = 0;
     }
 
-    await generatePreviewData(currentPage);
+    try {
+      await generatePreviewData(currentPage);
+    } catch (e) {
+      showError(e);
+      return;
+    }
 
     if (printNow && !$disconnected && printState === "idle") {
       onPrint();

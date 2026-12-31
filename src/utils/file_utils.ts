@@ -306,7 +306,17 @@ export class FileUtils {
   static async loadCanvasState(canvas: fabric.Canvas, state: FabricJson): Promise<void> {
     const deprecatedLines: fabric.Line[] = [];
 
-    await canvas.loadFromJSON(state, (_, obj) => {
+    const reviver = async (serialized: unknown, instance: unknown) => {
+      let obj = instance;
+
+      // fabric drops objects that fail to load: a host without CORS headers still gets its image shown, as before
+      if (!obj && (serialized as { crossOrigin?: string }).crossOrigin === "anonymous") {
+        obj = await fabric.FabricImage.fromObject({ ...(serialized as object), crossOrigin: null }).catch((e) => {
+          console.warn("Failed to load image", e);
+          return undefined;
+        });
+      }
+
       if (obj instanceof fabric.FabricObject) {
         if(!(obj instanceof Barcode || obj instanceof QRCode || obj instanceof DataMatrix)) {
           obj.set({ snapAngle: OBJECT_DEFAULTS.snapAngle });
@@ -318,7 +328,20 @@ export class FileUtils {
           deprecatedLines.push(obj);
         }
       }
-    });
+
+      // fabric adds the returned object in place of a failed one
+      return obj === instance ? undefined : (obj as fabric.FabricObject);
+    };
+
+    // request remote images with CORS, otherwise they taint the canvas (no saving, no printing)
+    const corsState = {
+      ...state,
+      objects: state.objects?.map((o: { type?: string; src?: string }) =>
+        o.type?.toLowerCase() === "image" && /^https?:/i.test(o.src ?? "") ? { ...o, crossOrigin: "anonymous" } : o,
+      ),
+    };
+
+    await canvas.loadFromJSON(corsState, reviver as Parameters<fabric.Canvas["loadFromJSON"]>[1]);
 
     // convert deprecated Line to Polyline
     for (const line of deprecatedLines) {

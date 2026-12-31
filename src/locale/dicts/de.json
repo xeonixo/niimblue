@@ -353,5 +353,6 @@
     "cloud_templates.load_more": "Mehr laden",
     "cloud_templates.search": "Vorlagen suchen...",
     "cloud_templates.no_results": "Keine Vorlagen für die Suche gefunden",
+    "cloud_templates.images_failed": "Nicht geladene Bilder: {count}. Das Etikett wurde ohne sie geladen.",
     "cloud_templates.vip": "VIP"
 }

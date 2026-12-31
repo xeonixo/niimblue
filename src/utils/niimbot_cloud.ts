@@ -6,6 +6,10 @@ import { QRCode } from "$/fabric-object/qrcode";
 import { Barcode } from "$/fabric-object/barcode";
 import { DataMatrix } from "$/fabric-object/datamatrix";
 import { LabelType, type PrintDirection } from "@mmote/niimbluelib";
+import { get } from "svelte/store";
+import { FileUtils } from "$/utils/file_utils";
+import { tr } from "$/utils/i18n";
+import { Toasts } from "$/utils/toasts";
 import type { ExportedLabelTemplate, LabelProps } from "$/types";
 
 const API_BASE = "https://print.niimbot.com/api";
@@ -333,6 +337,38 @@ function makeLine(left: number, top: number, width: number, height: number, stro
   );
 }
 
+/** Fetch a remote image as a data URL: keeps the canvas untainted and saved labels work offline. */
+async function fetchImage(url: string, boxWidth: number, boxHeight: number): Promise<string> {
+  const resp = await fetch(url, { signal: AbortSignal.timeout(30000) });
+  if (!resp.ok) {
+    throw new Error(`Image request returned HTTP ${resp.status}`);
+  }
+
+  const blob = await resp.blob();
+  if (!blob.type.startsWith("image/")) {
+    throw new Error(`Not an image: ${blob.type}`);
+  }
+
+  const dataUrl = await FileUtils.blobToDataUrl(blob);
+  const image = await fabric.util.loadImage(dataUrl);
+  // originals can be huge, twice the printed size is plenty; per axis, scaleX/scaleY restore the box
+  const width = Math.min(image.naturalWidth, Math.ceil(boxWidth * 2));
+  const height = Math.min(image.naturalHeight, Math.ceil(boxHeight * 2));
+
+  if (width === image.naturalWidth && height === image.naturalHeight) {
+    return dataUrl;
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d")!;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(image, 0, 0, width, height);
+  return canvas.toDataURL("image/png");
+}
+
+/** Returns false if the element's image could not be loaded. */
 async function addElement(canvas: fabric.Canvas, template: NiimbotCloudTemplate, element: z.infer<typeof NiimbotElementSchema>, dpmm: number) {
   const box = elementBox(element, dpmm, template);
 
@@ -582,7 +618,8 @@ async function addElement(canvas: fabric.Canvas, template: NiimbotCloudTemplate,
       }
 
       try {
-        const img = await fabric.FabricImage.fromURL(url);
+        const src = url.startsWith("data:") ? url : await fetchImage(url, box.width, box.height);
+        const img = await fabric.FabricImage.fromURL(src);
         img.set({
           left: box.left,
           top: box.top,
@@ -595,6 +632,7 @@ async function addElement(canvas: fabric.Canvas, template: NiimbotCloudTemplate,
         canvas.add(img);
       } catch (e) {
         console.warn("Failed to load cloud template image", url, e);
+        return false;
       }
       break;
     }
@@ -612,8 +650,15 @@ export async function niimbotTemplateToExported(template: NiimbotCloudTemplate, 
   };
   const canvas = new fabric.Canvas(undefined, { width: pxSize.width, height: pxSize.height });
 
+  let failedImages = 0;
   for (const element of template.elements) {
-    await addElement(canvas, template, element, dpmm);
+    if ((await addElement(canvas, template, element, dpmm)) === false) {
+      failedImages++;
+    }
+  }
+
+  if (failedImages > 0) {
+    Toasts.error(get(tr)("cloud_templates.images_failed").replace("{count}", String(failedImages)));
   }
 
   const exported: ExportedLabelTemplate = {
